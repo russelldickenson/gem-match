@@ -153,6 +153,19 @@ func main() {
 	add(38, 6, []goal{rocks(8), g("ruby", 16), g("emerald", 14), g("opal", 12)}, grid(8, 8, m))
 	add(44, 6, []goal{g("ruby", 16), g("emerald", 14), g("sapphire", 14), g("citrine", 12)}, plain) // easier
 
+	// Moves tuned with the greedy bot (DifficultyReportTest, GEM_TUNE=1) so win rates fall steadily from level 6,
+	// with an easier level every 5th and a hard finale. Levels 1-5 keep generous moves; 6-20 get a +2 learning buffer.
+	tuned := map[int]int{
+		6: 14, 7: 12, 8: 20, 9: 22, 10: 24, 11: 16, 12: 20, 13: 28, 14: 16, 15: 16,
+		16: 34, 17: 38, 18: 22, 19: 24, 20: 22, 21: 26, 22: 32, 23: 36, 24: 22, 25: 22,
+		26: 28, 27: 36, 28: 26, 29: 42, 30: 22,
+	}
+	for i := range levels {
+		if m, ok := tuned[levels[i].ID]; ok {
+			levels[i].Moves = m
+		}
+	}
+
 	if err := os.MkdirAll("app/src/main/assets/levels", 0o755); err != nil {
 		panic(err)
 	}

@@ -155,7 +155,8 @@ fun LevelSelect(levels: List<Level>, progress: Progress, onPick: (Int) -> Unit, 
                     ) {
                         Text(
                             "${level.id}", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold,
-                            color = if (unlocked) GemColors.Text else GemColors.StarOff,
+                            color = if (unlocked) androidx.compose.ui.graphics.Color.White else GemColors.LockedText,
+                            style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(GemColors.FrameOutline, androidx.compose.ui.geometry.Offset(2f, 3f), 0f)),
                         )
                         if (unlocked) StarsRow(stars, 16.dp) else Spacer(Modifier.height(16.dp))
                     }

@@ -20,6 +20,7 @@ object GemColors {
     val BtnBottom = Color(0xFF2DB596)
     val BtnAltTop = Color(0xFF6B9BE3)
     val BtnAltBottom = Color(0xFF3A66B2)
+    val LockedText = Color(0xFFC9D4EA)
     val LockedTop = Color(0xFF5B7399)
     val LockedBottom = Color(0xFF45597D)
     val OffWhiteTop = Color(0xFFFFFDF6)
