@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.GemMatch" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/backdrop</item>
+        <item name="android:statusBarColor">@color/backdrop</item>
+        <item name="android:navigationBarColor">@color/backdrop</item>
+    </style>
+</resources>

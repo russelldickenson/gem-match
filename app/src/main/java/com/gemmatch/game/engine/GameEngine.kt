@@ -1,0 +1,219 @@
+package com.gemmatch.game.engine
+
+import com.gemmatch.game.logic.DeadlockDetector
+import com.gemmatch.game.logic.GoalTracker
+import com.gemmatch.game.logic.GravityResolver
+import com.gemmatch.game.logic.MatchFinder
+import com.gemmatch.game.logic.MatchGroup
+import com.gemmatch.game.logic.RefillGenerator
+import com.gemmatch.game.logic.Shuffler
+import com.gemmatch.game.logic.StarRating
+import com.gemmatch.game.logic.SwapValidator
+import com.gemmatch.game.model.Board
+import com.gemmatch.game.model.Cell
+import com.gemmatch.game.model.DIRS
+import com.gemmatch.game.model.Level
+import com.gemmatch.game.model.Pos
+import com.gemmatch.game.model.Special
+import com.gemmatch.game.model.newRandom
+import kotlin.random.Random
+
+/**
+ * Pure rules engine. [trySwap] applies a whole move (swap, clears, falls, refills, cascades, goal check)
+ * instantly and returns the ordered [Step]s for the UI to play back.
+ */
+class GameEngine(val level: Level, seed: Long? = level.seed, startBoard: Board? = null) {
+    private val rng: Random = newRandom(seed)
+
+    var board: Board = startBoard ?: createBoard()
+        private set
+    var movesLeft: Int = level.moves
+        private set
+    var phase: EnginePhase = EnginePhase.Idle
+        private set
+    val goals = GoalTracker(level.goals)
+
+    val startingBoard: Board get() = initial
+
+    private val initial: Board = board.copy()
+
+    private class ClearPlan(
+        val clear: Set<Pos>,
+        val rockHits: Set<Pos>,
+        val sources: Set<Pos>,
+        val specials: Map<Pos, Cell>,
+    )
+
+    private fun createBoard(): Board {
+        repeat(200) {
+            val b = Board(level.rows, level.cols)
+            for (r in 0 until level.rows) for (c in 0 until level.cols) {
+                b[r, c] = when (level.layout[r][c]) {
+                    '#' -> Cell.Hole
+                    'r' -> Cell.Rock(1)
+                    'R' -> Cell.Rock(2)
+                    'S' -> Cell.Rock(3)
+                    else -> Cell.Empty
+                }
+            }
+            RefillGenerator.fill(b, level.gemTypes, rng)
+            if (DeadlockDetector.hasValidMove(b)) return b
+        }
+        val b = Board(level.rows, level.cols)
+        RefillGenerator.fill(b, level.gemTypes, rng)
+        return Shuffler.shuffle(b, level.gemTypes, rng)
+    }
+
+    fun findHint(): Pair<Pos, Pos>? = DeadlockDetector.allValidSwaps(board, stopAtFirst = true).firstOrNull()
+
+    fun trySwap(a: Pos, b: Pos): List<Step> {
+        if (phase != EnginePhase.Idle) return emptyList()
+        if (!SwapValidator.canSwapCells(board, a, b)) return emptyList()
+        if (!SwapValidator.isValid(board, a, b)) {
+            return listOf(Step(GameEvent.SwapRejected(a, b), board.copy()))
+        }
+        val steps = ArrayList<Step>()
+        phase = EnginePhase.Swapping
+        val ca = board[a]
+        val cb = board[b]
+        board[a] = cb
+        board[b] = ca
+        movesLeft--
+        steps += Step(GameEvent.SwapAccepted(a, b, movesLeft), board.copy())
+
+        phase = EnginePhase.Resolving
+        var plan: ClearPlan? = when {
+            ca is Cell.ColourBomb && cb is Cell.Gem -> bombPlan(b, cb)
+            cb is Cell.ColourBomb && ca is Cell.Gem -> bombPlan(a, ca)
+            else -> matchPlan(setOf(a, b))
+        }
+        var depth = 0
+        while (plan != null) {
+            apply(plan, depth, steps)
+            depth++
+            plan = matchPlan(emptySet())
+        }
+
+        phase = EnginePhase.CheckGoals
+        if (goals.isComplete()) {
+            phase = EnginePhase.Won
+            steps += Step(GameEvent.LevelWon(StarRating.rate(movesLeft, level.moves)), board.copy())
+        } else if (movesLeft <= 0) {
+            phase = EnginePhase.Lost
+            steps += Step(GameEvent.LevelLost, board.copy())
+        } else {
+            if (!DeadlockDetector.hasValidMove(board)) {
+                phase = EnginePhase.ShufflingIfDeadlocked
+                board = Shuffler.shuffle(board, level.gemTypes, rng)
+                steps += Step(GameEvent.BoardShuffled, board.copy())
+            }
+            phase = EnginePhase.Idle
+        }
+        return steps
+    }
+
+    // ---- planning -------------------------------------------------------------------------
+
+    private fun bombPlan(bombAt: Pos, target: Cell.Gem): ClearPlan {
+        val set = LinkedHashSet<Pos>()
+        set += bombAt
+        board.forEach { p, c -> if (c is Cell.Gem && c.type == target.type) set += p }
+        return expand(set, set.toSet(), emptyMap())
+    }
+
+    private fun matchPlan(swapCells: Set<Pos>): ClearPlan? {
+        val groups = MatchFinder.find(board)
+        if (groups.isEmpty()) return null
+        val clear = LinkedHashSet<Pos>()
+        val sources = HashSet<Pos>()
+        val specials = LinkedHashMap<Pos, Cell>()
+        for (g in groups) {
+            sources += g.cells
+            val kind = specialFor(g)
+            val pivot = if (kind != null) pickPivot(g, swapCells) else null
+            if (kind != null && pivot != null) specials[pivot] = kind
+            clear += g.cells.filter { it != pivot }
+        }
+        return expand(clear, sources, specials)
+    }
+
+    private fun specialFor(g: MatchGroup): Cell? = when {
+        g.crossed || g.longestRun >= 5 -> Cell.ColourBomb
+        g.longestRun == 4 -> Cell.Gem(g.type, if (g.horizontal) Special.LINE_H else Special.LINE_V)
+        else -> null
+    }
+
+    private fun pickPivot(g: MatchGroup, swapCells: Set<Pos>): Pos? {
+        fun plain(p: Pos) = (board[p] as? Cell.Gem)?.special == Special.NONE
+        g.cells.firstOrNull { it in swapCells && plain(it) }?.let { return it }
+        val mid = g.runCells[g.runCells.size / 2]
+        if (plain(mid)) return mid
+        return g.cells.firstOrNull { plain(it) }
+    }
+
+    /** Chains line gems in [clear], collecting cleared cells and rocks hit by the line effects. */
+    private fun expand(clear: MutableSet<Pos>, sources: Set<Pos>, specials: Map<Pos, Cell>): ClearPlan {
+        val hits = LinkedHashSet<Pos>()
+        val queue = ArrayDeque(clear)
+        while (queue.isNotEmpty()) {
+            val p = queue.removeFirst()
+            val c = board[p] as? Cell.Gem ?: continue
+            val line: List<Pos> = when (c.special) {
+                Special.LINE_H -> (0 until board.cols).map { Pos(p.row, it) }
+                Special.LINE_V -> (0 until board.rows).map { Pos(it, p.col) }
+                Special.NONE -> continue
+            }
+            for (q in line) when (board[q]) {
+                is Cell.Gem, Cell.ColourBomb -> if (q !in specials && clear.add(q)) queue.addLast(q)
+                is Cell.Rock -> hits += q
+                else -> {}
+            }
+        }
+        return ClearPlan(clear, hits, sources + clear, specials.filterKeys { it !in clear })
+    }
+
+    // ---- applying -------------------------------------------------------------------------
+
+    private fun apply(plan: ClearPlan, depth: Int, steps: MutableList<Step>) {
+        val cleared = plan.clear.map { ClearedCell(it, board[it]) }
+        for (p in plan.clear) board[p] = Cell.Empty
+        steps += Step(GameEvent.GemsCleared(cleared, depth), board.copy())
+
+        val perType = cleared.mapNotNull { (it.cell as? Cell.Gem)?.type }.groupingBy { it }.eachCount()
+        for ((t, n) in perType) goalSteps(goals.gemsCleared(t, n), steps)
+
+        for ((p, kind) in plan.specials) {
+            board[p] = kind
+            steps += Step(GameEvent.SpecialCreated(p, kind), board.copy())
+        }
+
+        val rocks = LinkedHashSet<Pos>(plan.rockHits)
+        for (s in plan.sources) for (d in DIRS) {
+            val q = Pos(s.row + d.row, s.col + d.col)
+            if (board.inBounds(q) && board[q] is Cell.Rock) rocks += q
+        }
+        var broken = 0
+        for (p in rocks) {
+            val rock = board[p] as? Cell.Rock ?: continue
+            val hp = rock.hp - 1
+            if (hp <= 0) {
+                board[p] = Cell.Empty
+                broken++
+                steps += Step(GameEvent.RockBroken(p), board.copy())
+            } else {
+                board[p] = Cell.Rock(hp)
+                steps += Step(GameEvent.RockDamaged(p, hp), board.copy())
+            }
+        }
+        if (broken > 0) goalSteps(goals.rocksBroken(broken), steps)
+
+        val falls = GravityResolver.apply(board)
+        if (falls.isNotEmpty()) steps += Step(GameEvent.GemsFell(falls), board.copy())
+        val spawns = RefillGenerator.fill(board, level.gemTypes, rng)
+        if (spawns.isNotEmpty()) steps += Step(GameEvent.GemsSpawned(spawns), board.copy())
+    }
+
+    private fun goalSteps(changed: List<Int>, steps: MutableList<Step>) {
+        for (i in changed) steps += Step(GameEvent.GoalProgress(i, goals.count(i)), board.copy())
+    }
+}
