@@ -52,8 +52,10 @@ import com.gemmatch.GemMatchApp
 import com.gemmatch.game.model.Goal
 import com.gemmatch.game.model.Level
 import com.gemmatch.ui.CartoonText
+import com.gemmatch.ui.CartoonGlyph
 import com.gemmatch.ui.CheckMark
 import com.gemmatch.ui.cartoon
+import com.gemmatch.ui.entrance
 import com.gemmatch.ui.flatPlate
 import com.gemmatch.ui.GemButton
 import com.gemmatch.ui.LocalGemPainter
@@ -140,9 +142,20 @@ fun GameScreen(
         is GameDialog.Won -> GameDialogFrame(onDismiss = null) {
             DialogTitle("Level complete")
             StarsRow(d.stars, 56.dp, animate = true)
-            if (d.hasNext) GemButton("Next Level", onNext, Modifier.fillMaxWidth())
-            GemButton("Replay", onReplay, Modifier.fillMaxWidth(), primary = !d.hasNext)
-            GemButton("Level Select", onLevelSelect, Modifier.fillMaxWidth(), primary = false)
+            val motion = !reduceMotion
+            if (d.hasNext) {
+                GemButton("Next Level", onNext, Modifier.fillMaxWidth().entrance(450, motion), icon = CartoonGlyph.Next, sheen = true)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                GemButton(
+                    "Replay", onReplay, Modifier.weight(0.85f).entrance(560, motion), primary = !d.hasNext,
+                    icon = CartoonGlyph.Replay, sheen = !d.hasNext, compact = true,
+                )
+                GemButton(
+                    "Level Select", onLevelSelect, Modifier.weight(1.15f).entrance(620, motion), primary = false,
+                    icon = CartoonGlyph.Grid, compact = true,
+                )
+            }
         }
         GameDialog.Lost -> GameDialogFrame(onDismiss = null) {
             DialogTitle("Out of moves")

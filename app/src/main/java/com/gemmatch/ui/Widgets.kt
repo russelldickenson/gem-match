@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Row
@@ -43,6 +45,10 @@ import kotlinx.coroutines.delay
 
 val LocalGemPainter = compositionLocalOf<GemPainter> { error("GemPainter not provided") }
 
+/**
+ * Cartoon button. Subtle extras: it sinks slightly when pressed, and with [sheen] a soft diagonal light
+ * crosses the plate to mark the main action. [compact] tightens padding and text for side-by-side buttons.
+ */
 @Composable
 fun GemButton(
     text: String,
@@ -50,28 +56,75 @@ fun GemButton(
     modifier: Modifier = Modifier,
     primary: Boolean = true,
     description: String = text,
+    icon: CartoonGlyph? = null,
+    sheen: Boolean = false,
+    compact: Boolean = false,
 ) {
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val press by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.96f else 1f, label = "press")
     Box(
         modifier = modifier
+            .graphicsLayer { scaleX = press; scaleY = press }
             .defaultMinSize(minHeight = 56.dp, minWidth = 56.dp)
             .cartoon(
                 corner = 20.dp, border = 3.dp, shadow = 4.dp,
                 top = if (primary) GemColors.BtnTop else GemColors.BtnAltTop,
                 bottom = if (primary) GemColors.BtnBottom else GemColors.BtnAltBottom,
             )
-            .clickable(role = Role.Button, onClick = onClick)
+            .then(if (sheen) Modifier.drawBehind { drawSheen() } else Modifier)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description }
-            .padding(horizontal = 24.dp, vertical = 12.dp),
+            .padding(horizontal = if (compact) 10.dp else 24.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text, color = Color.White,
-            style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(
-                fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
-                shadow = androidx.compose.ui.graphics.Shadow(GemColors.FrameOutline, Offset(2f, 3f), 0f),
-            ),
-            textAlign = TextAlign.Center,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                CartoonIcon(icon, if (compact) 18.dp else 24.dp, flatColor = Color.White)
+                androidx.compose.foundation.layout.Spacer(Modifier.size(if (compact) 6.dp else 10.dp))
+            }
+            Text(
+                text, color = Color.White,
+                style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(
+                    fontSize = if (compact) 15.sp else 20.sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+                    shadow = androidx.compose.ui.graphics.Shadow(GemColors.FrameOutline, Offset(2f, 3f), 0f),
+                ),
+                textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
+            )
+        }
+    }
+}
+
+/** A soft diagonal band of light across the left of the plate, inside its border. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSheen() {
+    val inset = 3.dp.toPx()
+    val w = size.width
+    val h = size.height
+    drawRoundRect(
+        brush = androidx.compose.ui.graphics.Brush.linearGradient(
+            0f to Color.Transparent, 0.35f to Color.White.copy(alpha = 0.22f), 0.7f to Color.Transparent,
+            start = Offset(0f, h), end = Offset(w * 0.75f, 0f),
+        ),
+        topLeft = Offset(inset, inset),
+        size = androidx.compose.ui.geometry.Size(w - 2 * inset, h - 2 * inset),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(17.dp.toPx()),
+    )
+}
+
+/** Fades and slides a control up into place after [delayMs]; does nothing when [enabled] is false. */
+@Composable
+fun Modifier.entrance(delayMs: Int, enabled: Boolean = true): Modifier {
+    val progress = remember { Animatable(if (enabled) 0f else 1f) }
+    LaunchedEffect(enabled) {
+        if (enabled) {
+            delay(delayMs.toLong())
+            progress.animateTo(1f, androidx.compose.animation.core.tween(280))
+        } else progress.snapTo(1f)
+    }
+    return this.graphicsLayer {
+        alpha = progress.value
+        translationY = (1f - progress.value) * 14.dp.toPx()
     }
 }
 
@@ -204,7 +257,7 @@ fun IosToggle(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier 
     }
 }
 
-enum class CartoonGlyph { Play, Grid }
+enum class CartoonGlyph { Play, Grid, Next, Replay }
 
 private val glyphBrush = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(GemColors.FrameTop, GemColors.FrameBottom), startY = -1f, endY = 1f)
 
@@ -224,6 +277,38 @@ private val glyphPaths: Map<CartoonGlyph, androidx.compose.ui.graphics.Path> = m
                 ),
             )
         }
+    },
+    CartoonGlyph.Next to androidx.compose.ui.graphics.Path().apply {
+        moveTo(-0.8f, -0.2f); lineTo(0.1f, -0.2f); lineTo(0.1f, -0.62f); lineTo(0.82f, 0f)
+        lineTo(0.1f, 0.62f); lineTo(0.1f, 0.2f); lineTo(-0.8f, 0.2f); close()
+    },
+    // circular arrow: a thick ring from -30 to 240 degrees with an arrowhead at the -30 degree end
+    CartoonGlyph.Replay to androidx.compose.ui.graphics.Path().apply {
+        val rad = Math.PI / 180.0
+        fun pt(angle: Double, r: Double) = Offset((kotlin.math.cos(angle * rad) * r).toFloat(), (kotlin.math.sin(angle * rad) * r).toFloat())
+        var first = true
+        var a = -30.0
+        while (a <= 240.0) {
+            val p = pt(a, 0.82)
+            if (first) { moveTo(p.x, p.y); first = false } else lineTo(p.x, p.y)
+            a += 10.0
+        }
+        a = 240.0
+        while (a >= -30.0) {
+            val p = pt(a, 0.5)
+            lineTo(p.x, p.y)
+            a -= 10.0
+        }
+        close()
+        val mid = pt(-30.0, 0.66)
+        val u = pt(-30.0, 1.0)
+        val tangent = Offset(-u.y * -1f, u.x * -1f) // direction of decreasing angle
+        val inner = Offset(mid.x - u.x * 0.4f, mid.y - u.y * 0.4f)
+        val outer = Offset(mid.x + u.x * 0.4f, mid.y + u.y * 0.4f)
+        moveTo(inner.x, inner.y)
+        lineTo(mid.x + tangent.x * 0.62f, mid.y + tangent.y * 0.62f)
+        lineTo(outer.x, outer.y)
+        close()
     },
 )
 
