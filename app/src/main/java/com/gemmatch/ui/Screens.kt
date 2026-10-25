@@ -75,9 +75,9 @@ fun MainMenu(
             )
             Spacer(Modifier.height(48.dp))
             if (hasLevels) {
-                MenuPlate("Play", CartoonGlyph.Play, 72.dp, 84.dp, 0.72f, true, onPlay)
-                Spacer(Modifier.height(36.dp))
-                MenuPlate("Select level", CartoonGlyph.Grid, 58.dp, 68.dp, 0.6f, false, onLevelSelect)
+                MenuPlate("Play", CartoonGlyph.Play, 40.dp, 64.dp, 0.6f, true, onPlay)
+                Spacer(Modifier.height(20.dp))
+                MenuPlate("Select level", CartoonGlyph.Grid, 30.dp, 56.dp, 0.5f, false, onLevelSelect)
             } else {
                 Text("No levels could be loaded.", color = GemColors.Danger, style = MaterialTheme.typography.bodyLarge)
             }
@@ -87,23 +87,61 @@ fun MainMenu(
             }
             Spacer(Modifier.weight(1f))
             Column(
-                Modifier.fillMaxWidth().flatPlate(corner = 20.dp).padding(horizontal = 20.dp, vertical = 8.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.08f), RoundedCornerShape(20.dp))
+                    .padding(horizontal = 20.dp, vertical = 4.dp),
             ) {
-                ToggleRow("Sound", progress.soundOn, onSound)
-                ToggleRow("Reduce motion", progress.reduceMotion, onReduceMotion)
+                ToggleRow("Sound", SettingIcon.Sound, progress.soundOn, onSound)
+                Box(Modifier.fillMaxWidth().height(1.dp).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.12f)))
+                ToggleRow("Reduce motion", SettingIcon.Motion, progress.reduceMotion, onReduceMotion)
+            }
+        }
+    }
+}
+
+private enum class SettingIcon { Sound, Motion }
+
+/** Small line icons for the settings rows, drawn in code. */
+@Composable
+private fun SettingGlyph(kind: SettingIcon) {
+    val c = GemColors.TextDim
+    Canvas(Modifier.size(22.dp)) {
+        val w = size.width
+        val h = size.height
+        val st = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.09f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+        when (kind) {
+            SettingIcon.Sound -> {
+                val p = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(w * 0.08f, h * 0.38f); lineTo(w * 0.28f, h * 0.38f); lineTo(w * 0.5f, h * 0.2f)
+                    lineTo(w * 0.5f, h * 0.8f); lineTo(w * 0.28f, h * 0.62f); lineTo(w * 0.08f, h * 0.62f); close()
+                }
+                drawPath(p, c)
+                drawArc(c, -45f, 90f, false, androidx.compose.ui.geometry.Offset(w * 0.4f, h * 0.3f), androidx.compose.ui.geometry.Size(w * 0.4f, h * 0.4f), style = st)
+                drawArc(c, -50f, 100f, false, androidx.compose.ui.geometry.Offset(w * 0.34f, h * 0.14f), androidx.compose.ui.geometry.Size(w * 0.62f, h * 0.72f), style = st)
+            }
+            SettingIcon.Motion -> {
+                drawCircle(c, radius = w * 0.17f, center = androidx.compose.ui.geometry.Offset(w * 0.72f, h * 0.5f))
+                for (i in 0..2) {
+                    val y = h * (0.27f + i * 0.23f)
+                    drawLine(c, androidx.compose.ui.geometry.Offset(w * 0.06f, y), androidx.compose.ui.geometry.Offset(w * (0.38f - i * 0.04f), y), strokeWidth = w * 0.09f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun ToggleRow(label: String, icon: SettingIcon, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics(mergeDescendants = true) { contentDescription = "$label, ${if (checked) "on" else "off"}" },
+        Modifier.fillMaxWidth().padding(vertical = 12.dp).semantics(mergeDescendants = true) { contentDescription = "$label, ${if (checked) "on" else "off"}" },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(label, style = MaterialTheme.typography.bodyLarge)
+        SettingGlyph(icon)
+        Text(
+            label, Modifier.padding(start = 12.dp).weight(1f), color = GemColors.Text.copy(alpha = 0.85f),
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
+        )
         IosToggle(checked, onChange)
     }
 }
@@ -154,16 +192,16 @@ fun LevelSelect(levels: List<Level>, progress: Progress, onPick: (Int) -> Unit, 
     }
 }
 
-/** Menu button in the same cartoon style as the dialog buttons, holding a cartoon icon. */
+/** Quiet menu button holding a flat icon: a soft teal pill for the main action, a flat navy plate for the other. */
 @Composable
 private fun MenuPlate(label: String, glyph: CartoonGlyph, iconSize: androidx.compose.ui.unit.Dp, height: androidx.compose.ui.unit.Dp, width: Float, primary: Boolean, onClick: () -> Unit) {
+    val shape = Modifier.fillMaxWidth(width).height(height)
     Box(
-        Modifier
-            .fillMaxWidth(width)
-            .height(height)
-            .cartoon(corner = 22.dp, border = 4.dp, shadow = 5.dp, top = if (primary) GemColors.BtnTop else GemColors.BtnAltTop, bottom = if (primary) GemColors.BtnBottom else GemColors.BtnAltBottom)
+        (if (primary) shape.softButton(GemColors.SoftTeal, GemColors.SoftTealBorder, corner = 22.dp) else shape.flatPlate(corner = 22.dp))
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
-    ) { CartoonIcon(glyph, iconSize) }
+    ) {
+        CartoonIcon(glyph, iconSize, flatColor = if (primary) androidx.compose.ui.graphics.Color.White else GemColors.FrameTop)
+    }
 }

@@ -186,19 +186,19 @@ fun CartoonText(text: String, fontSize: androidx.compose.ui.unit.TextUnit, modif
 @Composable
 fun IosToggle(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val thumbX by androidx.compose.animation.core.animateDpAsState(if (checked) 20.dp else 0.dp, label = "thumb")
-    val track by androidx.compose.animation.animateColorAsState(if (checked) GemColors.Accent else GemColors.TrackOff, label = "track")
+    val track by androidx.compose.animation.animateColorAsState(if (checked) GemColors.ToggleOn else GemColors.TrackOff, label = "track")
     Box(
         modifier
-            .size(width = 52.dp, height = 32.dp)
-            .background(track, RoundedCornerShape(16.dp))
+            .size(width = 48.dp, height = 28.dp)
+            .background(track, RoundedCornerShape(14.dp))
             .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
             .padding(2.dp),
     ) {
         Box(
             Modifier
                 .offset(x = thumbX)
-                .size(28.dp)
-                .shadow(3.dp, CircleShape)
+                .size(24.dp)
+                .shadow(2.dp, CircleShape)
                 .background(Color.White, CircleShape),
         )
     }
@@ -229,13 +229,19 @@ private val glyphPaths: Map<CartoonGlyph, androidx.compose.ui.graphics.Path> = m
 
 /** A glyph in the cartoon style: gradient fill, thick navy outline, hard drop shadow. */
 @Composable
-fun CartoonIcon(glyph: CartoonGlyph, size: Dp, modifier: Modifier = Modifier) {
+fun CartoonIcon(glyph: CartoonGlyph, size: Dp, modifier: Modifier = Modifier, flatColor: Color? = null) {
     val path = glyphPaths.getValue(glyph)
     val outline = Stroke(width = 0.2f, join = androidx.compose.ui.graphics.StrokeJoin.Round)
     Canvas(modifier.size(size)) {
         val r = this.size.minDimension / 2f * 0.82f
         translate(this.size.width / 2f, this.size.height / 2f) {
             scale(r, r, pivot = Offset.Zero) {
+                if (flatColor != null) {
+                    // quiet version: a single-colour glyph with softly rounded corners, no outline or shadow
+                    drawPath(path, flatColor, style = Stroke(width = 0.12f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                    drawPath(path, flatColor)
+                    return@scale
+                }
                 translate(0f, 0.09f) {
                     drawPath(path, GemColors.FrameShadow, style = outline)
                     drawPath(path, GemColors.FrameShadow)
@@ -245,4 +251,18 @@ fun CartoonIcon(glyph: CartoonGlyph, size: Dp, modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+/** Quiet button: flat fill, thin darker border and a soft low shadow (no gradient or gloss). */
+fun Modifier.softButton(
+    fill: Color, border: Color, corner: Dp = 20.dp, borderWidth: Dp = 2.dp, shadow: Dp = 3.dp,
+): Modifier = this.drawBehind {
+    val r = corner.toPx()
+    val b = borderWidth.toPx()
+    drawRoundRect(GemColors.FrameShadow, Offset(0f, shadow.toPx()), size, androidx.compose.ui.geometry.CornerRadius(r), alpha = 0.3f)
+    drawRoundRect(border, Offset.Zero, size, androidx.compose.ui.geometry.CornerRadius(r))
+    drawRoundRect(
+        fill, Offset(b, b), androidx.compose.ui.geometry.Size(size.width - 2 * b, size.height - 2 * b),
+        androidx.compose.ui.geometry.CornerRadius(r - b),
+    )
 }
