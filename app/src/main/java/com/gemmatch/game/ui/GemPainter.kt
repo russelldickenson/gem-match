@@ -109,6 +109,7 @@ class GemPainter(private val art: GemArt) {
     }
 
     private fun drawLineOverlay(s: DrawScope, sp: Special, cx: Float, cy: Float, size: Float, alpha: Float) {
+        if (sp == Special.TNT) { drawTnt(s, cx, cy, size, alpha); return }
         val bmp = if (sp == Special.LINE_H) art.overlayLineH else art.overlayLineV
         if (bmp != null) { image(s, bmp, cx, cy, size, alpha); return }
         with(s) {
@@ -117,6 +118,22 @@ class GemPainter(private val art: GemArt) {
                 scale(r, r, pivot = Offset.Zero) {
                     if (sp == Special.LINE_V) rotate(90f, Offset.Zero) { overlayArrow(alpha) } else overlayArrow(alpha)
                 }
+            }
+        }
+    }
+
+    /** A stick of dynamite drawn over the gem, so the gem's colour still shows around it. */
+    private fun drawTnt(s: DrawScope, cx: Float, cy: Float, size: Float, alpha: Float) {
+        val bmp = art.tnt
+        if (bmp != null) { image(s, bmp, cx, cy, size * 1.0f, alpha); return }
+        with(s) {
+            val r = size / 2f
+            rotate(25f, Offset(cx, cy)) {
+                val w = r * 0.7f
+                val h = r * 1.3f
+                drawRoundRect(Color(0xFF0D1B3E).copy(alpha = alpha), Offset(cx - w / 2 - 3f, cy - h / 2 - 3f), Size(w + 6f, h + 6f), androidx.compose.ui.geometry.CornerRadius(w * 0.25f))
+                drawRoundRect(Color(0xFFD83A3A).copy(alpha = alpha), Offset(cx - w / 2, cy - h / 2), Size(w, h), androidx.compose.ui.geometry.CornerRadius(w * 0.22f))
+                drawRect(Color(0xFFF2D9A0).copy(alpha = alpha), Offset(cx - w / 2, cy - h * 0.14f), Size(w, h * 0.28f))
             }
         }
     }

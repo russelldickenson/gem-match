@@ -12,8 +12,8 @@ class FlowTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
     @Test fun menuToLevelSelectToGame() {
-        rule.onNodeWithText("Gem Match").assertIsDisplayed()
-        rule.onNodeWithText("Select level").performClick()
+        rule.onNodeWithContentDescription("Gem Match").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Select level").performClick()
         rule.onNodeWithContentDescription("Level 1, 0 of 3 stars", substring = true).performClick()
         rule.onNodeWithContentDescription("Pause").assertIsDisplayed()
         rule.onNodeWithContentDescription("Pause").performClick()
@@ -23,7 +23,7 @@ class FlowTest {
     }
 
     @Test fun level2IsLockedInitially() {
-        rule.onNodeWithText("Select level").performClick()
+        rule.onNodeWithContentDescription("Select level").performClick()
         rule.onNodeWithContentDescription("Level 2, locked").assertIsDisplayed()
     }
 }

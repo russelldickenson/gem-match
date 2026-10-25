@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -175,8 +176,8 @@ fun CartoonText(text: String, fontSize: androidx.compose.ui.unit.TextUnit, modif
     val base = androidx.compose.ui.text.TextStyle(fontSize = fontSize, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, textAlign = TextAlign.Center)
     val outline = Stroke(width = fontSize.value * 0.3f, join = androidx.compose.ui.graphics.StrokeJoin.Round)
     Box(modifier, contentAlignment = Alignment.Center) {
-        Text(text, Modifier.offset(y = (fontSize.value * 0.06f).dp), style = base.copy(color = GemColors.FrameShadow, drawStyle = outline))
-        Text(text, style = base.copy(color = GemColors.FrameOutline, drawStyle = outline))
+        Text(text, Modifier.offset(y = (fontSize.value * 0.06f).dp).clearAndSetSemantics {}, style = base.copy(color = GemColors.FrameShadow, drawStyle = outline))
+        Text(text, Modifier.clearAndSetSemantics {}, style = base.copy(color = GemColors.FrameOutline, drawStyle = outline))
         Text(text, style = base.copy(brush = cartoonTextBrush))
     }
 }

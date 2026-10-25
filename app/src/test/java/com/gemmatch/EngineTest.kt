@@ -66,12 +66,12 @@ class EngineTest {
         assertTrue(steps.any { (it.event as? GameEvent.SpecialCreated)?.kind == Cell.ColourBomb })
     }
 
-    @Test fun tShapeCreatesColourBomb() {
+    @Test fun lShapeCreatesTnt() {
         // swap c(2,2) with r(2,3)... column 2 r r r plus row r r: build an L
         val b = parse("rsec", "recs", "crre", "rcse")
         val e = engine(b)
         val steps = e.trySwap(Pos(2, 0), Pos(3, 0))
-        assertTrue(steps.any { (it.event as? GameEvent.SpecialCreated)?.kind == Cell.ColourBomb })
+        assertTrue(steps.any { (it.event as? GameEvent.SpecialCreated)?.kind == Cell.Gem(GemType.RUBY, Special.TNT) })
     }
 
     @Test fun colourBombClearsAllOfType() {
@@ -143,5 +143,37 @@ class EngineTest {
 
     @Test fun hintExistsOnSettledBoard() {
         assertTrue(GameEngine(level(8, 8)).findHint() != null)
+    }
+
+    private fun tntBoard(rock: Char): Board {
+        val b = parse("cscec", "e${rock}sce", "scrse", "esces", "cescE".lowercase())
+        b[2, 2] = Cell.Gem(GemType.RUBY, Special.TNT)
+        return b
+    }
+
+    @Test fun swappingTntBlastsThreeByThreeAndBreaksTwoHitRock() {
+        val e = engine(tntBoard('2'), goals = listOf(Goal.BreakRocks(1)))
+        val steps = e.trySwap(Pos(2, 2), Pos(2, 1)) // TNT lands at (2,1), next to the rock at (1,1)
+        val first = steps.map { it.event }.filterIsInstance<GameEvent.GemsCleared>().first().cells.map { it.pos }.toSet()
+        assertEquals(8, first.size) // the 3x3 minus the rock
+        assertTrue(Pos(2, 1) in first && Pos(2, 2) in first)
+        assertTrue(steps.any { (it.event as? GameEvent.RockBroken)?.cell == Pos(1, 1) })
+        assertEquals(1, e.goals.count(0))
+        assertEquals(9, e.movesLeft)
+    }
+
+    @Test fun tntBlastHitsRocksTwiceNotOnce() {
+        val e = engine(tntBoard('3'), goals = listOf(Goal.BreakRocks(1)))
+        val steps = e.trySwap(Pos(2, 2), Pos(2, 1))
+        assertTrue(steps.any { (it.event as? GameEvent.RockDamaged)?.newHp == 1 })
+        assertEquals(0, e.goals.count(0))
+    }
+
+    @Test fun twoTntsCannotBeSwapped() {
+        val b = tntBoard('2')
+        b[2, 1] = Cell.Gem(GemType.EMERALD, Special.TNT)
+        val e = engine(b)
+        assertTrue(e.trySwap(Pos(2, 2), Pos(2, 1)).single().event is GameEvent.SwapRejected)
+        assertEquals(10, e.movesLeft)
     }
 }

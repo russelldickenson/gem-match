@@ -67,24 +67,12 @@ fun MainMenu(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.weight(1f))
-            val painter = LocalGemPainter.current
-            val logoGems = remember { listOf(GemType.RUBY, GemType.EMERALD, GemType.SAPPHIRE, GemType.CITRINE) }
-            Canvas(Modifier.size(176.dp).semantics { contentDescription = "Four gems: circle, square, triangle and star" }) {
-                val cell = size.width / 2f
-                val inset = cell * 0.04f
-                val radius = androidx.compose.ui.geometry.CornerRadius(cell * 0.18f)
-                for (i in 0 until 4) {
-                    val r = i / 2
-                    val c = i % 2
-                    val o = androidx.compose.ui.geometry.Offset(c * cell + inset, r * cell + inset)
-                    val sz = androidx.compose.ui.geometry.Size(cell - 2 * inset, cell - 2 * inset)
-                    drawRoundRect(if ((r + c) % 2 == 0) GemColors.Cell else GemColors.CellAlt, o, sz, radius)
-                    drawRoundRect(GemColors.FrameOutline, o, sz, radius, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3f))
-                    painter.drawGem(this, logoGems[i], Special.NONE, c * cell + cell / 2, r * cell + cell / 2, cell, 1f, 1f)
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            CartoonText("Gem Match", 54.sp)
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(com.gemmatch.R.drawable.logo),
+                contentDescription = "Gem Match",
+                modifier = Modifier.fillMaxWidth(0.94f),
+                contentScale = androidx.compose.ui.layout.ContentScale.FillWidth,
+            )
             Spacer(Modifier.height(48.dp))
             if (hasLevels) {
                 MenuPlate("Play", CartoonGlyph.Play, 72.dp, 84.dp, 0.72f, true, onPlay)

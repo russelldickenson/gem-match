@@ -39,7 +39,7 @@ class GameEngine(val level: Level, seed: Long? = level.seed, startBoard: Board? 
 
     private class ClearPlan(
         val clear: Set<Pos>,
-        val rockHits: Set<Pos>,
+        val rockHits: Map<Pos, Int>,
         val sources: Set<Pos>,
         val specials: Map<Pos, Cell>,
     )
@@ -85,7 +85,7 @@ class GameEngine(val level: Level, seed: Long? = level.seed, startBoard: Board? 
         var plan: ClearPlan? = when {
             ca is Cell.ColourBomb && cb is Cell.Gem -> bombPlan(b, cb)
             cb is Cell.ColourBomb && ca is Cell.Gem -> bombPlan(a, ca)
-            else -> matchPlan(setOf(a, b))
+            else -> matchPlan(setOf(a, b), forced = setOfNotNull(a.takeIf { isTnt(board[a]) }, b.takeIf { isTnt(board[b]) }))
         }
         var depth = 0
         while (plan != null) {
@@ -112,6 +112,13 @@ class GameEngine(val level: Level, seed: Long? = level.seed, startBoard: Board? 
         return steps
     }
 
+    private fun isTnt(c: Cell) = c is Cell.Gem && c.special == Special.TNT
+
+    companion object {
+        /** Damage a TNT blast deals to each rock in its 3x3. */
+        const val TNT_ROCK_DAMAGE = 2
+    }
+
     // ---- planning -------------------------------------------------------------------------
 
     private fun bombPlan(bombAt: Pos, target: Cell.Gem): ClearPlan {
@@ -121,11 +128,12 @@ class GameEngine(val level: Level, seed: Long? = level.seed, startBoard: Board? 
         return expand(set, set.toSet(), emptyMap())
     }
 
-    private fun matchPlan(swapCells: Set<Pos>): ClearPlan? {
+    /** [forced] cells (a swapped TNT) are cleared even when they are not part of a match. */
+    private fun matchPlan(swapCells: Set<Pos>, forced: Set<Pos> = emptySet()): ClearPlan? {
         val groups = MatchFinder.find(board)
-        if (groups.isEmpty()) return null
-        val clear = LinkedHashSet<Pos>()
-        val sources = HashSet<Pos>()
+        if (groups.isEmpty() && forced.isEmpty()) return null
+        val clear = LinkedHashSet<Pos>(forced)
+        val sources = HashSet<Pos>(forced)
         val specials = LinkedHashMap<Pos, Cell>()
         for (g in groups) {
             sources += g.cells
@@ -138,7 +146,8 @@ class GameEngine(val level: Level, seed: Long? = level.seed, startBoard: Board? 
     }
 
     private fun specialFor(g: MatchGroup): Cell? = when {
-        g.crossed || g.longestRun >= 5 -> Cell.ColourBomb
+        g.longestRun >= 5 -> Cell.ColourBomb
+        g.crossed -> Cell.Gem(g.type, Special.TNT)
         g.longestRun == 4 -> Cell.Gem(g.type, if (g.horizontal) Special.LINE_H else Special.LINE_V)
         else -> null
     }
@@ -151,22 +160,31 @@ class GameEngine(val level: Level, seed: Long? = level.seed, startBoard: Board? 
         return g.cells.firstOrNull { plain(it) }
     }
 
-    /** Chains line gems in [clear], collecting cleared cells and rocks hit by the line effects. */
+    /**
+     * Chains line gems and TNT in [clear], collecting cleared cells and the damage dealt to rocks by those
+     * effects: line gems hit rocks in their row or column for 1, a TNT blast hits rocks in its 3x3 for 2.
+     */
     private fun expand(clear: MutableSet<Pos>, sources: Set<Pos>, specials: Map<Pos, Cell>): ClearPlan {
-        val hits = LinkedHashSet<Pos>()
+        val hits = LinkedHashMap<Pos, Int>()
         val queue = ArrayDeque(clear)
+        fun reach(q: Pos, damage: Int) {
+            when (board[q]) {
+                is Cell.Gem, Cell.ColourBomb -> if (q !in specials && clear.add(q)) queue.addLast(q)
+                is Cell.Rock -> hits[q] = maxOf(hits[q] ?: 0, damage)
+                else -> {}
+            }
+        }
         while (queue.isNotEmpty()) {
             val p = queue.removeFirst()
             val c = board[p] as? Cell.Gem ?: continue
-            val line: List<Pos> = when (c.special) {
-                Special.LINE_H -> (0 until board.cols).map { Pos(p.row, it) }
-                Special.LINE_V -> (0 until board.rows).map { Pos(it, p.col) }
-                Special.NONE -> continue
-            }
-            for (q in line) when (board[q]) {
-                is Cell.Gem, Cell.ColourBomb -> if (q !in specials && clear.add(q)) queue.addLast(q)
-                is Cell.Rock -> hits += q
-                else -> {}
+            when (c.special) {
+                Special.LINE_H -> for (col in 0 until board.cols) reach(Pos(p.row, col), 1)
+                Special.LINE_V -> for (row in 0 until board.rows) reach(Pos(row, p.col), 1)
+                Special.TNT -> for (dr in -1..1) for (dc in -1..1) {
+                    val q = Pos(p.row + dr, p.col + dc)
+                    if (board.inBounds(q)) reach(q, TNT_ROCK_DAMAGE)
+                }
+                Special.NONE -> {}
             }
         }
         return ClearPlan(clear, hits, sources + clear, specials.filterKeys { it !in clear })
@@ -187,15 +205,16 @@ class GameEngine(val level: Level, seed: Long? = level.seed, startBoard: Board? 
             steps += Step(GameEvent.SpecialCreated(p, kind), board.copy())
         }
 
-        val rocks = LinkedHashSet<Pos>(plan.rockHits)
+        // each rock takes the biggest hit it receives this round: 1 from an adjacent clear or a line, 2 from TNT
+        val rocks = LinkedHashMap<Pos, Int>(plan.rockHits)
         for (s in plan.sources) for (d in DIRS) {
             val q = Pos(s.row + d.row, s.col + d.col)
-            if (board.inBounds(q) && board[q] is Cell.Rock) rocks += q
+            if (board.inBounds(q) && board[q] is Cell.Rock) rocks[q] = maxOf(rocks[q] ?: 0, 1)
         }
         var broken = 0
-        for (p in rocks) {
+        for ((p, damage) in rocks) {
             val rock = board[p] as? Cell.Rock ?: continue
-            val hp = rock.hp - 1
+            val hp = rock.hp - damage
             if (hp <= 0) {
                 board[p] = Cell.Empty
                 broken++

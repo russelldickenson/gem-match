@@ -4,6 +4,7 @@ import com.gemmatch.game.model.Board
 import com.gemmatch.game.model.Cell
 import com.gemmatch.game.model.GemType
 import com.gemmatch.game.model.Pos
+import com.gemmatch.game.model.Special
 
 /** A connected set of matched cells (runs sharing a gem are merged, so L and T shapes are one group). */
 data class MatchGroup(
@@ -104,6 +105,10 @@ object SwapValidator {
         val cb = board[b]
         if (ca is Cell.ColourBomb && cb is Cell.ColourBomb) return false // out of scope for v1
         if (ca is Cell.ColourBomb || cb is Cell.ColourBomb) return true
+        val tntA = ca is Cell.Gem && ca.special == Special.TNT
+        val tntB = cb is Cell.Gem && cb.special == Special.TNT
+        if (tntA && tntB) return false // combined specials are out of scope for v1
+        if (tntA || tntB) return true // swapping a TNT always detonates it
         board[a] = cb; board[b] = ca
         val ok = MatchFinder.hasMatchAt(board, a) || MatchFinder.hasMatchAt(board, b)
         board[a] = ca; board[b] = cb

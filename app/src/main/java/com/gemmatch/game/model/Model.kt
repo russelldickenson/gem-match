@@ -11,7 +11,7 @@ enum class GemType(val id: String) {
     }
 }
 
-enum class Special { NONE, LINE_H, LINE_V }
+enum class Special { NONE, LINE_H, LINE_V, TNT }
 
 data class Pos(val row: Int, val col: Int) {
     fun isAdjacent(o: Pos) = (row == o.row && kotlin.math.abs(col - o.col) == 1) ||
