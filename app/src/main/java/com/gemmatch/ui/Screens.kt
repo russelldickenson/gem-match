@@ -46,9 +46,13 @@ import com.gemmatch.game.model.Level
 import com.gemmatch.ui.theme.GemColors
 
 @Composable
-fun BackdropBox(reduceMotion: Boolean, glowY: Float, content: @Composable () -> Unit) {
+fun BackdropBox(
+    reduceMotion: Boolean, glowY: Float, tint: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Transparent,
+    content: @Composable () -> Unit,
+) {
     Box(Modifier.fillMaxSize()) {
         AnimatedBackdrop(reduceMotion, glowY)
+        Box(Modifier.fillMaxSize().background(tint))
         Box(Modifier.fillMaxSize().systemBarsPadding()) { content() }
     }
 }
@@ -139,52 +143,6 @@ private fun SettingButton(label: String, icon: SettingIcon, checked: Boolean, on
         contentAlignment = Alignment.Center,
     ) {
         SettingGlyph(icon, if (checked) white else GemColors.TextDim.copy(alpha = 0.7f), struck = !checked)
-    }
-}
-
-@Composable
-fun LevelSelect(levels: List<Level>, progress: Progress, onPick: (Int) -> Unit, onBack: () -> Unit) {
-    BackHandler(onBack = onBack)
-    BackdropBox(progress.reduceMotion, glowY = 0.08f) {
-        Column(Modifier.fillMaxSize().padding(16.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                GemButton("Back", onBack, primary = false)
-                CartoonText("Levels", 40.sp, Modifier.padding(start = 20.dp))
-            }
-            Spacer(Modifier.height(16.dp))
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(4),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                itemsIndexed(levels) { index, level ->
-                    val unlocked = progress.isUnlocked(levels, index)
-                    val stars = progress.starsFor(level.id)
-                    Column(
-                        Modifier
-                            .aspectRatio(0.9f)
-                            .cartoon(
-                                corner = 18.dp, border = 3.dp, shadow = 4.dp,
-                                top = if (unlocked) GemColors.BtnAltTop else GemColors.LockedTop,
-                                bottom = if (unlocked) GemColors.BtnAltBottom else GemColors.LockedBottom,
-                            )
-                            .clickable(enabled = unlocked, role = Role.Button) { onPick(index) }
-                            .semantics {
-                                contentDescription = if (unlocked) "Level ${level.id}, $stars of 3 stars" else "Level ${level.id}, locked"
-                            },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Text(
-                            "${level.id}", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold,
-                            color = if (unlocked) androidx.compose.ui.graphics.Color.White else GemColors.LockedText,
-                            style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(GemColors.FrameOutline, androidx.compose.ui.geometry.Offset(2f, 3f), 0f)),
-                        )
-                        if (unlocked) StarsRow(stars, 16.dp) else Spacer(Modifier.height(16.dp))
-                    }
-                }
-            }
-        }
     }
 }
 
