@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.size
 import com.gemmatch.game.model.GemType
 import com.gemmatch.game.model.Special
 import com.gemmatch.game.ui.CELL_PADDING
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -67,6 +68,10 @@ fun MainMenu(
             Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
+                SettingButton("Sound", SettingIcon.Sound, progress.soundOn, onSound)
+                SettingButton("Reduce motion", SettingIcon.Motion, progress.reduceMotion, onReduceMotion)
+            }
             Spacer(Modifier.weight(1f))
             AnimatedLogo(progress.reduceMotion, Modifier.fillMaxWidth(0.94f))
             Spacer(Modifier.height(48.dp))
@@ -82,16 +87,6 @@ fun MainMenu(
                 Text(errors.first() + if (errors.size > 1) " (+${errors.size - 1} more)" else "", color = GemColors.Danger, fontSize = 14.sp, textAlign = TextAlign.Center)
             }
             Spacer(Modifier.weight(1f))
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.08f), RoundedCornerShape(20.dp))
-                    .padding(horizontal = 20.dp, vertical = 4.dp),
-            ) {
-                ToggleRow("Sound", SettingIcon.Sound, progress.soundOn, onSound)
-                Box(Modifier.fillMaxWidth().height(1.dp).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.12f)))
-                ToggleRow("Reduce motion", SettingIcon.Motion, progress.reduceMotion, onReduceMotion)
-            }
         }
     }
 }
@@ -100,8 +95,7 @@ private enum class SettingIcon { Sound, Motion }
 
 /** Small line icons for the settings rows, drawn in code. */
 @Composable
-private fun SettingGlyph(kind: SettingIcon) {
-    val c = GemColors.TextDim
+private fun SettingGlyph(kind: SettingIcon, c: androidx.compose.ui.graphics.Color, struck: Boolean) {
     Canvas(Modifier.size(22.dp)) {
         val w = size.width
         val h = size.height
@@ -124,21 +118,27 @@ private fun SettingGlyph(kind: SettingIcon) {
                 }
             }
         }
+        if (struck) {
+            drawLine(androidx.compose.ui.graphics.Color(0xFF1B1F4A), androidx.compose.ui.geometry.Offset(w * 0.12f, h * 0.9f), androidx.compose.ui.geometry.Offset(w * 0.9f, h * 0.1f), strokeWidth = w * 0.2f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            drawLine(c, androidx.compose.ui.geometry.Offset(w * 0.12f, h * 0.9f), androidx.compose.ui.geometry.Offset(w * 0.9f, h * 0.1f), strokeWidth = w * 0.09f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        }
     }
 }
 
+/** Round icon toggle: teal ring and bright glyph when on, dim glyph with a slash when off. */
 @Composable
-private fun ToggleRow(label: String, icon: SettingIcon, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 12.dp).semantics(mergeDescendants = true) { contentDescription = "$label, ${if (checked) "on" else "off"}" },
-        verticalAlignment = Alignment.CenterVertically,
+private fun SettingButton(label: String, icon: SettingIcon, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val white = androidx.compose.ui.graphics.Color.White
+    Box(
+        Modifier
+            .size(48.dp)
+            .background(white.copy(alpha = if (checked) 0.16f else 0.08f), androidx.compose.foundation.shape.CircleShape)
+            .border(2.dp, if (checked) GemColors.SoftTeal else white.copy(alpha = 0.18f), androidx.compose.foundation.shape.CircleShape)
+            .clickable(role = Role.Switch) { onChange(!checked) }
+            .semantics { contentDescription = "$label, ${if (checked) "on" else "off"}" },
+        contentAlignment = Alignment.Center,
     ) {
-        SettingGlyph(icon)
-        Text(
-            label, Modifier.padding(start = 12.dp).weight(1f), color = GemColors.Text.copy(alpha = 0.85f),
-            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
-        )
-        IosToggle(checked, onChange)
+        SettingGlyph(icon, if (checked) white else GemColors.TextDim.copy(alpha = 0.7f), struck = !checked)
     }
 }
 
