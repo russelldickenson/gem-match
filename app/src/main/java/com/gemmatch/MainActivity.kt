@@ -63,6 +63,9 @@ fun GemMatchRoot(appVm: AppViewModel, app: GemMatchApp) {
             GameScreen(
                 vm = vm,
                 reduceMotion = progress.reduceMotion,
+                soundOn = progress.soundOn,
+                onSound = appVm::setSound,
+                onReduceMotion = appVm::setReduceMotion,
                 onNext = { appVm.startLevel(s.index + 1) },
                 onReplay = { appVm.startLevel(s.index) },
                 onLevelSelect = appVm::toLevelSelect,

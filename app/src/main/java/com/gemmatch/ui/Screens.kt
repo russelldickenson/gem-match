@@ -95,7 +95,7 @@ fun MainMenu(
     }
 }
 
-private enum class SettingIcon { Sound, Motion }
+internal enum class SettingIcon { Sound, Motion }
 
 /** Small line icons for the settings rows, drawn in code. */
 @Composable
@@ -131,7 +131,7 @@ private fun SettingGlyph(kind: SettingIcon, c: androidx.compose.ui.graphics.Colo
 
 /** Round icon toggle: teal ring and bright glyph when on, dim glyph with a slash when off. */
 @Composable
-private fun SettingButton(label: String, icon: SettingIcon, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SettingButton(label: String, icon: SettingIcon, checked: Boolean, onChange: (Boolean) -> Unit) {
     val white = androidx.compose.ui.graphics.Color.White
     Box(
         Modifier

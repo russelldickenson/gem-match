@@ -90,21 +90,21 @@ fun AnimatedLogo(reduceMotion: Boolean, modifier: Modifier = Modifier) {
 
 /** The loud call to action: big gold cartoon plate with a white label. */
 @Composable
-fun PlayButton(onClick: () -> Unit) {
+fun PlayButton(onClick: () -> Unit, modifier: Modifier = Modifier, label: String = "PLAY", widthFraction: Float = 0.72f) {
     Row(
-        Modifier
-            .fillMaxWidth(0.72f)
+        modifier
+            .fillMaxWidth(widthFraction)
             .height(76.dp)
             .cartoon(corner = 28.dp, border = 4.dp, shadow = 6.dp)
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = "Play" },
+            .semantics { contentDescription = label },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
         CartoonIcon(CartoonGlyph.Play, 36.dp, flatColor = Color.White)
         Spacer(Modifier.width(12.dp))
         Text(
-            "PLAY", fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, color = Color.White,
+            label, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, color = Color.White,
             style = TextStyle(shadow = Shadow(GemColors.FrameOutline, Offset(2f, 4f), 0f)),
         )
     }

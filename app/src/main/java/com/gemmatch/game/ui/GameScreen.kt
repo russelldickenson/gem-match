@@ -2,6 +2,16 @@ package com.gemmatch.game.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -68,6 +78,9 @@ import kotlinx.coroutines.delay
 fun GameScreen(
     vm: GameViewModel,
     reduceMotion: Boolean,
+    soundOn: Boolean,
+    onSound: (Boolean) -> Unit,
+    onReduceMotion: (Boolean) -> Unit,
     onNext: () -> Unit,
     onReplay: () -> Unit,
     onLevelSelect: () -> Unit,
@@ -106,7 +119,10 @@ fun GameScreen(
         } else {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(GemColors.BackdropLight, GemColors.Backdrop))))
         }
-        Column(Modifier.fillMaxSize().systemBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            Modifier.fillMaxSize().systemBarsPadding().then(if (ui.dialog == GameDialog.Pause) Modifier.blur(8.dp) else Modifier),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             TopBar(level, ui.movesLeft, onPause = vm::pause)
             GoalBar(level, ui)
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
@@ -121,6 +137,13 @@ fun GameScreen(
                 if (span < 0f) Box {}
             }
         }
+        if (ui.dialog == GameDialog.Pause) {
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.radialGradient(0.4f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.55f)),
+                ),
+            )
+        }
         ui.message?.let { msg ->
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
@@ -133,13 +156,13 @@ fun GameScreen(
 
     when (val d = ui.dialog) {
         GameDialog.None -> {}
-        GameDialog.Pause -> GameDialogFrame(onDismiss = vm::resume) {
-            DialogTitle("Paused")
-            GemButton("Resume", vm::resume, Modifier.fillMaxWidth())
-            GemButton("Restart", onReplay, Modifier.fillMaxWidth(), primary = false)
-            GemButton("Quit to Level Select", onLevelSelect, Modifier.fillMaxWidth(), primary = false)
+        GameDialog.Pause -> GameDialogFrame(
+            onDismiss = vm::resume, reduceMotion = reduceMotion,
+            hero = { HeroGems(level.gemTypes, reduceMotion) },
+        ) {
+            PauseContent(level, ui, soundOn, reduceMotion, onSound, onReduceMotion, vm::resume, onReplay, onLevelSelect)
         }
-        is GameDialog.Won -> GameDialogFrame(onDismiss = null) {
+        is GameDialog.Won -> GameDialogFrame(onDismiss = null, reduceMotion = reduceMotion) {
             DialogTitle("Level complete")
             StarsRow(d.stars, 56.dp, animate = true)
             val motion = !reduceMotion
@@ -157,7 +180,7 @@ fun GameScreen(
                 )
             }
         }
-        GameDialog.Lost -> GameDialogFrame(onDismiss = null) {
+        GameDialog.Lost -> GameDialogFrame(onDismiss = null, reduceMotion = reduceMotion) {
             DialogTitle("Out of moves")
             GemButton("Try Again", onReplay, Modifier.fillMaxWidth())
             GemButton("Level Select", onLevelSelect, Modifier.fillMaxWidth(), primary = false)
@@ -189,20 +212,23 @@ private fun TopBar(level: Level, movesLeft: Int, onPause: () -> Unit) {
         Spacer(Modifier.height(8.dp))
     }
 }
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun GoalBar(level: Level, ui: GameUiState) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+internal fun GoalBar(level: Level, ui: GameUiState, compact: Boolean = false) {
+    // compact (inside dialogs) wraps onto a second line instead of overflowing
+    androidx.compose.foundation.layout.FlowRow(
+        Modifier.fillMaxWidth().padding(horizontal = if (compact) 0.dp else 12.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         level.goals.forEachIndexed { i, g ->
-            GoalChip(g, ui.goalCounts.getOrElse(i) { 0 }, pulseKey = if (ui.goalPulse.first == i) ui.goalPulse.second else 0)
+            GoalChip(g, ui.goalCounts.getOrElse(i) { 0 }, pulseKey = if (ui.goalPulse.first == i) ui.goalPulse.second else 0, compact = compact)
         }
     }
 }
 
 @Composable
-private fun GoalChip(goal: Goal, count: Int, pulseKey: Int) {
+private fun GoalChip(goal: Goal, count: Int, pulseKey: Int, compact: Boolean = false) {
     val painter = LocalGemPainter.current
     val scale = remember { Animatable(1f) }
     LaunchedEffect(pulseKey) {
@@ -220,18 +246,20 @@ private fun GoalChip(goal: Goal, count: Int, pulseKey: Int) {
         Modifier
             .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
             .flatPlate(corner = 18.dp)
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(horizontal = if (compact) 9.dp else 12.dp, vertical = if (compact) 6.dp else 8.dp)
             .semantics { contentDescription = "$name: $count of ${goal.count}${if (done) ", complete" else ""}" },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Canvas(Modifier.size(34.dp)) {
+        Canvas(Modifier.size(if (compact) 26.dp else 34.dp)) {
             when (goal) {
                 is Goal.Collect -> painter.drawGem(this, goal.gem, com.gemmatch.game.model.Special.NONE, size.width / 2, size.height / 2, size.width, 1f, 1f)
                 is Goal.BreakRocks -> painter.drawRock(this, 2, size.width / 2, size.height / 2, size.width, 1f, 1f)
             }
         }
         Text(
-            "  $count / ${goal.count}  ", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Color.White,
+            if (compact) "$count/${goal.count}" else "  $count / ${goal.count}  ",
+            Modifier.padding(horizontal = if (compact) 6.dp else 0.dp),
+            fontSize = if (compact) 16.sp else 20.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1, softWrap = false,
         )
         if (done) CheckMark()
     }
@@ -243,15 +271,50 @@ private fun DialogTitle(text: String) {
 }
 
 @Composable
-private fun GameDialogFrame(onDismiss: (() -> Unit)?, content: @Composable () -> Unit) {
+private fun GameDialogFrame(
+    onDismiss: (() -> Unit)?, reduceMotion: Boolean, hero: (@Composable () -> Unit)? = null, content: @Composable () -> Unit,
+) {
+    val art = (LocalContext.current.applicationContext as GemMatchApp).art
     Dialog(onDismissRequest = { onDismiss?.invoke() }) {
-        // orange cartoon frame around a navy well, like the board
-        Box(Modifier.fillMaxWidth().padding(bottom = 8.dp).cartoon(corner = 32.dp, border = 4.dp, shadow = 6.dp).padding(10.dp)) {
-            Column(
-                Modifier.fillMaxWidth().background(GemColors.Panel, RoundedCornerShape(24.dp)).padding(22.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) { content() }
+        // springs in with a little overshoot
+        val enter = remember { Animatable(if (reduceMotion) 1f else 0.82f) }
+        LaunchedEffect(Unit) {
+            if (!reduceMotion) enter.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow))
+        }
+        Box(
+            Modifier.fillMaxWidth().graphicsLayer {
+                scaleX = enter.value
+                scaleY = enter.value
+                alpha = ((enter.value - 0.82f) / 0.12f).coerceIn(0f, 1f)
+            },
+        ) {
+            // orange cartoon frame around a navy well, like the board
+            Box(Modifier.fillMaxWidth().padding(top = if (hero != null) 46.dp else 0.dp, bottom = 8.dp).cartoon(corner = 32.dp, border = 4.dp, shadow = 6.dp).padding(10.dp)) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(Brush.verticalGradient(listOf(WellTop, GemColors.Panel)))
+                        .drawBehind {
+                            drawRoundRect(Color.White, Offset.Zero, Size(size.width, size.height * 0.28f), CornerRadius(24.dp.toPx()), alpha = 0.06f)
+                            val bmp = art.sparkles[1] ?: return@drawBehind
+                            val d = 16.dp.toPx().toInt()
+                            for (p in SPARKLE_SPOTS) {
+                                drawImage(
+                                    bmp, srcSize = IntSize(bmp.width, bmp.height),
+                                    dstOffset = IntOffset((p.x * size.width).toInt(), (p.y * size.height).toInt()), dstSize = IntSize(d, d), alpha = 0.4f,
+                                )
+                            }
+                        }
+                        .padding(start = 22.dp, end = 22.dp, bottom = 22.dp, top = if (hero != null) 44.dp else 22.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) { content() }
+            }
+            hero?.let { Box(Modifier.align(Alignment.TopCenter)) { it() } }
         }
     }
 }
+
+private val WellTop = Color(0xFF34509D)
+private val SPARKLE_SPOTS = listOf(Offset(0.08f, 0.14f), Offset(0.86f, 0.3f), Offset(0.14f, 0.76f), Offset(0.84f, 0.86f))
