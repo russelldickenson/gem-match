@@ -40,6 +40,7 @@ class BoardRenderer(private val painter: GemPainter, private val art: GemArt) {
         hint: Pair<Pos, Pos>?, hintPulse: Float, selected: Pos?, sparkles: Boolean,
     ) {
         cell = cellPx
+        painter.linePulse = hintPulse
         margin = cellPx * MARGIN_FRACTION
         drawPanel(s, base)
         val left = margin

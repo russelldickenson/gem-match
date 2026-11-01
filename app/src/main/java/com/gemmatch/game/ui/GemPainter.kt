@@ -67,6 +67,10 @@ class GemPainter(private val art: GemArt) {
     }
     private val ringColors = listOf(0xFFE8445A, 0xFFF28C28, 0xFFF5D031, 0xFF2FBF71, 0xFF3B82F6, 0xFF9B5DE5).map { Color(it) }
     private val white = Color.White
+    private val lineGlow = Color(0xFFFFD54F)
+
+    /** 0..1 breathing value for line-gem overlays, set by the renderer each frame. */
+    var linePulse = 0f
     private val whiteSoft = Color(0xAAFFFFFF)
     private val bombCore = Color(0xFF2B2D42)
 
@@ -138,9 +142,23 @@ class GemPainter(private val art: GemArt) {
         }
     }
 
+    /** Energy bar through the gem with chevrons pointing along its line; the glow breathes with [linePulse]. */
     private fun DrawScope.overlayArrow(alpha: Float) {
-        drawPath(arrowPath, Color(0xFF1C2433).copy(alpha = 0.85f * alpha), style = Stroke(width = 0.2f))
-        drawPath(arrowPath, white.copy(alpha = alpha))
+        val p = linePulse
+        val dark = Color(0xFF1C2433)
+        drawRoundRect(lineGlow.copy(alpha = (0.3f + 0.25f * p) * alpha), Offset(-0.9f, -0.2f - 0.04f * p), Size(1.8f, 0.4f + 0.08f * p), CornerRadius(0.25f))
+        drawRoundRect(dark.copy(alpha = 0.6f * alpha), Offset(-0.76f, -0.11f), Size(1.52f, 0.22f), CornerRadius(0.11f))
+        drawRoundRect(white.copy(alpha = alpha), Offset(-0.73f, -0.07f), Size(1.46f, 0.14f), CornerRadius(0.07f))
+        val shift = 0.07f * p
+        for (side in intArrayOf(-1, 1)) {
+            val chevron = Path().apply {
+                moveTo(side * (0.34f + shift), -0.27f); lineTo(side * (0.64f + shift), 0f); lineTo(side * (0.34f + shift), 0.27f)
+            }
+            drawPath(chevron, dark.copy(alpha = 0.7f * alpha), style = Stroke(0.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(chevron, white.copy(alpha = alpha), style = Stroke(0.1f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawCircle(dark.copy(alpha = 0.7f * alpha), 0.13f + 0.03f * p, Offset(side * 0.82f, 0f))
+            drawCircle(lineGlow.copy(alpha = alpha), 0.09f + 0.03f * p, Offset(side * 0.82f, 0f))
+        }
     }
 
     fun drawBomb(s: DrawScope, cx: Float, cy: Float, cell: Float, scale: Float, alpha: Float) {
