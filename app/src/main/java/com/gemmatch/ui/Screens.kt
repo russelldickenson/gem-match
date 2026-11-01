@@ -45,10 +45,11 @@ import com.gemmatch.game.model.Level
 import com.gemmatch.ui.theme.GemColors
 
 @Composable
-fun BackdropBox(content: @Composable () -> Unit) {
-    Box(
-        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(GemColors.BackdropLight, GemColors.Backdrop))).systemBarsPadding(),
-    ) { content() }
+fun BackdropBox(reduceMotion: Boolean, glowY: Float, content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize()) {
+        AnimatedBackdrop(reduceMotion, glowY)
+        Box(Modifier.fillMaxSize().systemBarsPadding()) { content() }
+    }
 }
 
 @Composable
@@ -61,21 +62,16 @@ fun MainMenu(
     onSound: (Boolean) -> Unit,
     onReduceMotion: (Boolean) -> Unit,
 ) {
-    BackdropBox {
+    BackdropBox(reduceMotion = true, glowY = 0.3f) {
         Column(
             Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.weight(1f))
-            androidx.compose.foundation.Image(
-                painter = androidx.compose.ui.res.painterResource(com.gemmatch.R.drawable.logo),
-                contentDescription = "Gem Match",
-                modifier = Modifier.fillMaxWidth(0.94f),
-                contentScale = androidx.compose.ui.layout.ContentScale.FillWidth,
-            )
+            AnimatedLogo(progress.reduceMotion, Modifier.fillMaxWidth(0.94f))
             Spacer(Modifier.height(48.dp))
             if (hasLevels) {
-                MenuPlate("Play", CartoonGlyph.Play, 40.dp, 64.dp, 0.6f, true, onPlay)
+                PlayButton(onPlay)
                 Spacer(Modifier.height(20.dp))
                 MenuPlate("Select level", CartoonGlyph.Grid, 30.dp, 56.dp, 0.5f, false, onLevelSelect)
             } else {
@@ -149,7 +145,7 @@ private fun ToggleRow(label: String, icon: SettingIcon, checked: Boolean, onChan
 @Composable
 fun LevelSelect(levels: List<Level>, progress: Progress, onPick: (Int) -> Unit, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
-    BackdropBox {
+    BackdropBox(progress.reduceMotion, glowY = 0.08f) {
         Column(Modifier.fillMaxSize().padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 GemButton("Back", onBack, primary = false)

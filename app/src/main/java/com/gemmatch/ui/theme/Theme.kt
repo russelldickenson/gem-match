@@ -14,6 +14,10 @@ import androidx.compose.ui.unit.sp
 object GemColors {
     val Backdrop = Color(0xFF1B4A8A)
     val BackdropLight = Color(0xFF3B7FCB)
+    val BackdropTop = Color(0xFF5A46C9)
+    val BackdropMid = Color(0xFF332F9A)
+    val BackdropBottom = Color(0xFF141A55)
+    val BackdropGlow = Color(0xFFB79BFF)
     val Panel = Color(0xFF1B2F5E)
     val PlateOutline = Color(0xFF4A78C2)
     val BtnTop = Color(0xFF5BE6C8)
