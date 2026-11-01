@@ -90,7 +90,9 @@ fun AnimatedLogo(reduceMotion: Boolean, modifier: Modifier = Modifier) {
 
 /** The loud call to action: big gold cartoon plate with a white label. */
 @Composable
-fun PlayButton(onClick: () -> Unit, modifier: Modifier = Modifier, label: String = "PLAY", widthFraction: Float = 0.72f) {
+fun PlayButton(onClick: () -> Unit, modifier: Modifier = Modifier, label: String = "PLAY", widthFraction: Float = 0.72f,
+    glyph: CartoonGlyph = CartoonGlyph.Play, fontSize: androidx.compose.ui.unit.TextUnit = 32.sp,
+) {
     Row(
         modifier
             .fillMaxWidth(widthFraction)
@@ -101,10 +103,10 @@ fun PlayButton(onClick: () -> Unit, modifier: Modifier = Modifier, label: String
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        CartoonIcon(CartoonGlyph.Play, 36.dp, flatColor = Color.White)
+        CartoonIcon(glyph, (fontSize.value * 1.1f).dp, flatColor = Color.White)
         Spacer(Modifier.width(12.dp))
         Text(
-            label, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, color = Color.White,
+            label, fontSize = fontSize, maxLines = 1, softWrap = false, fontWeight = FontWeight.ExtraBold, color = Color.White,
             style = TextStyle(shadow = Shadow(GemColors.FrameOutline, Offset(2f, 4f), 0f)),
         )
     }

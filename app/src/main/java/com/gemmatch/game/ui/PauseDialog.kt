@@ -36,9 +36,9 @@ import com.gemmatch.ui.theme.GemColors
 
 /** Three of the level's gems fanned out above the dialog; the middle one is largest and they breathe slowly. */
 @Composable
-internal fun HeroGems(types: List<GemType>, reduceMotion: Boolean, modifier: Modifier = Modifier) {
+internal fun HeroGems(types: List<GemType>, reduceMotion: Boolean, modifier: Modifier = Modifier, sad: Boolean = false) {
     val painter = LocalGemPainter.current
-    val breathe = if (reduceMotion) null else rememberInfiniteTransition(label = "hero").animateFloat(
+    val breathe = if (reduceMotion || sad) null else rememberInfiniteTransition(label = "hero").animateFloat(
         1f, 1.06f, infiniteRepeatable(tween(1400, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "heroBreathe",
     )
     Canvas(modifier.size(220.dp, 96.dp)) {
@@ -50,7 +50,11 @@ internal fun HeroGems(types: List<GemType>, reduceMotion: Boolean, modifier: Mod
         for ((i, cx, d, rot) in listOf(
             Quad(1, size.width * 0.22f, side, -14f), Quad(2, size.width * 0.78f, side, 14f), Quad(0, size.width * 0.5f, size.height, 0f),
         )) {
-            rotate(rot, Offset(cx, cy)) { painter.drawGem(this, types[i % types.size], Special.NONE, cx, cy, d, b, 1f) }
+            // when sad the gems slump: tipped over further, smaller and faded
+            val tilt = if (sad) (if (rot == 0f) 9f else rot * 1.8f) else rot
+            rotate(tilt, Offset(cx, cy)) {
+                painter.drawGem(this, types[i % types.size], Special.NONE, cx, cy, if (sad) d * 0.88f else d, b, if (sad) 0.72f else 1f)
+            }
         }
     }
 }
@@ -84,4 +88,24 @@ internal fun PauseContent(
             Text("Less motion", color = GemColors.TextDim, fontSize = 12.sp)
         }
     }
+}
+
+@Composable
+internal fun LostContent(level: Level, ui: GameUiState, reduceMotion: Boolean, onReplay: () -> Unit, onLevelSelect: () -> Unit) {
+    val motion = !reduceMotion
+    val close = level.goals.indices.all { (ui.goalCounts.getOrElse(it) { 0 }) * 2 >= level.goals[it].count }
+    CartoonText("Out of moves", 36.sp)
+    Text(
+        (if (close) "So close!" else "Give it another go") + "  ·  Level ${level.id}",
+        color = GemColors.TextDim, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+    )
+    GoalBar(level, ui, compact = true)
+    PlayButton(
+        onReplay, Modifier.entrance(150, motion), label = "TRY AGAIN", widthFraction = 1f,
+        glyph = CartoonGlyph.Replay, fontSize = 26.sp,
+    )
+    GemButton(
+        "Levels", onLevelSelect, Modifier.fillMaxWidth().entrance(250, motion), primary = false,
+        description = "Level Select", icon = CartoonGlyph.Grid, compact = true,
+    )
 }

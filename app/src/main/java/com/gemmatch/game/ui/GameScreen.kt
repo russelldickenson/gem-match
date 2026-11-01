@@ -3,6 +3,9 @@ package com.gemmatch.game.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.draw.blur
@@ -162,28 +165,17 @@ fun GameScreen(
         ) {
             PauseContent(level, ui, soundOn, reduceMotion, onSound, onReduceMotion, vm::resume, onReplay, onLevelSelect)
         }
-        is GameDialog.Won -> GameDialogFrame(onDismiss = null, reduceMotion = reduceMotion) {
-            DialogTitle("Level complete")
-            StarsRow(d.stars, 56.dp, animate = true)
-            val motion = !reduceMotion
-            if (d.hasNext) {
-                GemButton("Next Level", onNext, Modifier.fillMaxWidth().entrance(450, motion), icon = CartoonGlyph.Next, sheen = true)
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                GemButton(
-                    "Replay", onReplay, Modifier.weight(0.85f).entrance(560, motion), primary = !d.hasNext,
-                    icon = CartoonGlyph.Replay, sheen = !d.hasNext, compact = true,
-                )
-                GemButton(
-                    "Level Select", onLevelSelect, Modifier.weight(1.15f).entrance(620, motion), primary = false,
-                    icon = CartoonGlyph.Grid, compact = true,
-                )
-            }
+        is GameDialog.Won -> GameDialogFrame(
+            onDismiss = null, reduceMotion = reduceMotion, confetti = true, heroHeight = 120.dp,
+            hero = { WinStars(d.stars, reduceMotion) },
+        ) {
+            WinContent(level, d, reduceMotion, onNext, onReplay, onLevelSelect)
         }
-        GameDialog.Lost -> GameDialogFrame(onDismiss = null, reduceMotion = reduceMotion) {
-            DialogTitle("Out of moves")
-            GemButton("Try Again", onReplay, Modifier.fillMaxWidth())
-            GemButton("Level Select", onLevelSelect, Modifier.fillMaxWidth(), primary = false)
+        GameDialog.Lost -> GameDialogFrame(
+            onDismiss = null, reduceMotion = reduceMotion,
+            hero = { HeroGems(level.gemTypes, reduceMotion, sad = true) },
+        ) {
+            LostContent(level, ui, reduceMotion, onReplay, onLevelSelect)
         }
     }
 }
@@ -266,52 +258,55 @@ private fun GoalChip(goal: Goal, count: Int, pulseKey: Int, compact: Boolean = f
 }
 
 @Composable
-private fun DialogTitle(text: String) {
-    CartoonText(text, 36.sp)
-}
-
-@Composable
 private fun GameDialogFrame(
-    onDismiss: (() -> Unit)?, reduceMotion: Boolean, hero: (@Composable () -> Unit)? = null, content: @Composable () -> Unit,
+    onDismiss: (() -> Unit)?, reduceMotion: Boolean, hero: (@Composable () -> Unit)? = null, heroHeight: Dp = 96.dp,
+    confetti: Boolean = false, content: @Composable () -> Unit,
 ) {
     val art = (LocalContext.current.applicationContext as GemMatchApp).art
-    Dialog(onDismissRequest = { onDismiss?.invoke() }) {
+    // confetti needs a window-sized dialog so the paper can fall past the card
+    Dialog(onDismissRequest = { onDismiss?.invoke() }, properties = DialogProperties(usePlatformDefaultWidth = !confetti)) {
         // springs in with a little overshoot
         val enter = remember { Animatable(if (reduceMotion) 1f else 0.82f) }
         LaunchedEffect(Unit) {
             if (!reduceMotion) enter.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow))
         }
-        Box(
-            Modifier.fillMaxWidth().graphicsLayer {
-                scaleX = enter.value
-                scaleY = enter.value
-                alpha = ((enter.value - 0.82f) / 0.12f).coerceIn(0f, 1f)
-            },
-        ) {
-            // orange cartoon frame around a navy well, like the board
-            Box(Modifier.fillMaxWidth().padding(top = if (hero != null) 46.dp else 0.dp, bottom = 8.dp).cartoon(corner = 32.dp, border = 4.dp, shadow = 6.dp).padding(10.dp)) {
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(Brush.verticalGradient(listOf(WellTop, GemColors.Panel)))
-                        .drawBehind {
-                            drawRoundRect(Color.White, Offset.Zero, Size(size.width, size.height * 0.28f), CornerRadius(24.dp.toPx()), alpha = 0.06f)
-                            val bmp = art.sparkles[1] ?: return@drawBehind
-                            val d = 16.dp.toPx().toInt()
-                            for (p in SPARKLE_SPOTS) {
-                                drawImage(
-                                    bmp, srcSize = IntSize(bmp.width, bmp.height),
-                                    dstOffset = IntOffset((p.x * size.width).toInt(), (p.y * size.height).toInt()), dstSize = IntSize(d, d), alpha = 0.4f,
-                                )
+        Box(if (confetti) Modifier.fillMaxSize() else Modifier, contentAlignment = Alignment.Center) {
+            if (confetti && !reduceMotion) Confetti(Modifier.fillMaxSize())
+            Box(
+                Modifier
+                    .then(if (confetti) Modifier.padding(horizontal = 24.dp).widthIn(max = 480.dp) else Modifier)
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        scaleX = enter.value
+                        scaleY = enter.value
+                        alpha = ((enter.value - 0.82f) / 0.12f).coerceIn(0f, 1f)
+                    },
+            ) {
+                // orange cartoon frame around a navy well, like the board
+                Box(Modifier.fillMaxWidth().padding(top = if (hero != null) heroHeight - 50.dp else 0.dp, bottom = 8.dp).cartoon(corner = 32.dp, border = 4.dp, shadow = 6.dp).padding(10.dp)) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(Brush.verticalGradient(listOf(WellTop, GemColors.Panel)))
+                            .drawBehind {
+                                drawRoundRect(Color.White, Offset.Zero, Size(size.width, size.height * 0.28f), CornerRadius(24.dp.toPx()), alpha = 0.06f)
+                                val bmp = art.sparkles[1] ?: return@drawBehind
+                                val d = 16.dp.toPx().toInt()
+                                for (p in SPARKLE_SPOTS) {
+                                    drawImage(
+                                        bmp, srcSize = IntSize(bmp.width, bmp.height),
+                                        dstOffset = IntOffset((p.x * size.width).toInt(), (p.y * size.height).toInt()), dstSize = IntSize(d, d), alpha = 0.4f,
+                                    )
+                                }
                             }
-                        }
-                        .padding(start = 22.dp, end = 22.dp, bottom = 22.dp, top = if (hero != null) 44.dp else 22.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) { content() }
+                            .padding(start = 22.dp, end = 22.dp, bottom = 22.dp, top = if (hero != null) heroHeight - 52.dp else 22.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) { content() }
+                }
+                hero?.let { Box(Modifier.align(Alignment.TopCenter)) { it() } }
             }
-            hero?.let { Box(Modifier.align(Alignment.TopCenter)) { it() } }
         }
     }
 }
