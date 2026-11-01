@@ -10,11 +10,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import com.gemmatch.game.engine.ClearedCell
 import com.gemmatch.game.engine.GameEvent
 import com.gemmatch.game.engine.Step
 import com.gemmatch.game.model.Board
 import com.gemmatch.game.model.Cell
 import com.gemmatch.game.model.Pos
+import com.gemmatch.game.model.Special
 import com.gemmatch.ui.theme.GemColors
 import kotlin.math.PI
 import kotlin.math.sin
@@ -132,16 +134,20 @@ class BoardRenderer(private val painter: GemPainter, private val art: GemArt) {
             is GameEvent.SwapRejected -> swapAnim(s, base, after, e.from, e.to, ease(sin(PI * t).toFloat()))
             is GameEvent.GemsCleared -> {
                 statics(s, after, null, 0f)
-                val grow = t < 0.4f
-                val sc = if (grow) 1f + 0.15f * (t / 0.4f) else 1.15f * (1f - (t - 0.4f) / 0.6f)
-                val alpha = if (grow) 1f else 1f - (t - 0.4f) / 0.6f
+                val fx = hasSpecialBlast(e)
+                // with a blast the gems hold until the beam has passed through, then pop
+                val ct = if (fx) ((t - 0.3f) / 0.7f).coerceAtLeast(0f) else t
+                val grow = ct < 0.4f
+                val sc = if (grow) 1f + 0.15f * (ct / 0.4f) else 1.15f * (1f - (ct - 0.4f) / 0.6f)
+                val alpha = if (grow) 1f else 1f - (ct - 0.4f) / 0.6f
                 for (r in 0 until base.rows) for (c in 0 until base.cols) {
                     val was = base[r, c]
                     if (after[r, c] is Cell.Empty && (was is Cell.Gem || was is Cell.ColourBomb)) {
                         painter.drawPiece(s, was, px(c.toFloat()), py(r.toFloat()), cell, sc, alpha)
-                        if (sparkles) painter.drawSparkle(s, px(c.toFloat()), py(r.toFloat()), cell, t)
+                        if (sparkles && ct > 0f) painter.drawSparkle(s, px(c.toFloat()), py(r.toFloat()), cell, ct)
                     }
                 }
+                if (fx) for (i in e.cells.indices) drawBlast(s, base, e.cells[i], t)
             }
             is GameEvent.SpecialCreated -> {
                 statics(s, after, null, 0f, skipA = e.cell)
@@ -190,6 +196,42 @@ class BoardRenderer(private val painter: GemPainter, private val art: GemArt) {
         }
     }
 
+    private fun hasSpecialBlast(e: GameEvent.GemsCleared): Boolean {
+        for (i in e.cells.indices) {
+            val c = e.cells[i].cell
+            if (c is Cell.Gem && c.special != Special.NONE) return true
+        }
+        return false
+    }
+
+    /** Beam along the row/column of a line gem, or an expanding ring for TNT. [t] is the whole step's 0..1 progress. */
+    private fun drawBlast(s: DrawScope, b: Board, cc: ClearedCell, t: Float) {
+        val g = cc.cell as? Cell.Gem ?: return
+        if (g.special == Special.NONE) return
+        val cx = px(cc.pos.col.toFloat())
+        val cy = py(cc.pos.row.toFloat())
+        val grow = ease((t / 0.45f).coerceAtMost(1f))
+        val fade = if (t < 0.5f) 1f else 1f - (t - 0.5f) / 0.5f
+        if (g.special == Special.TNT) {
+            val r = cell * (0.4f + 1.4f * grow)
+            s.drawCircle(BlastGlow, r, Offset(cx, cy), alpha = 0.45f * fade)
+            s.drawCircle(BlastCore, r * 0.7f, Offset(cx, cy), alpha = 0.6f * fade)
+            s.drawCircle(Color.White, r, Offset(cx, cy), alpha = fade, style = Stroke(width = cell * 0.1f))
+            return
+        }
+        val horizontal = g.special == Special.LINE_H
+        val reach = (if (horizontal) b.cols else b.rows) * cell * grow
+        val thick = cell * 0.7f * (0.6f + 0.4f * fade)
+        val core = thick * 0.45f
+        if (horizontal) {
+            s.drawRoundRect(BlastGlow, Offset(cx - reach, cy - thick / 2), Size(reach * 2, thick), CornerRadius(thick / 2), alpha = 0.5f * fade)
+            s.drawRoundRect(Color.White, Offset(cx - reach, cy - core / 2), Size(reach * 2, core), CornerRadius(core / 2), alpha = fade)
+        } else {
+            s.drawRoundRect(BlastGlow, Offset(cx - thick / 2, cy - reach), Size(thick, reach * 2), CornerRadius(thick / 2), alpha = 0.5f * fade)
+            s.drawRoundRect(Color.White, Offset(cx - core / 2, cy - reach), Size(core, reach * 2), CornerRadius(core / 2), alpha = fade)
+        }
+    }
+
     private fun swapAnim(s: DrawScope, base: Board, after: Board, a: Pos, b: Pos, e: Float) {
         statics(s, if (after === base) base else after, null, 0f, skipA = a, skipB = b)
         painter.drawPiece(s, base[a], lerp(px(a.col.toFloat()), px(b.col.toFloat()), e), lerp(py(a.row.toFloat()), py(b.row.toFloat()), e), cell)
@@ -197,6 +239,8 @@ class BoardRenderer(private val painter: GemPainter, private val art: GemArt) {
     }
 
     companion object {
+        private val BlastGlow = Color(0xFFFFD54F)
+        private val BlastCore = Color(0xFFFF8A3D)
         const val MARGIN_FRACTION = 0.38f
         /** Extra canvas height below the board for the frame's hard drop shadow. */
         const val SHADOW_FRACTION = 0.07f

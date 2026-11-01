@@ -9,7 +9,9 @@ import androidx.compose.runtime.setValue
 import com.gemmatch.game.engine.GameEvent
 import com.gemmatch.game.engine.Step
 import com.gemmatch.game.model.Board
+import com.gemmatch.game.model.Cell
 import com.gemmatch.game.model.Pos
+import com.gemmatch.game.model.Special
 import kotlinx.coroutines.delay
 
 /** Plays engine [Step]s one at a time. [progress] runs 0..1 per step; the renderer reads it in the draw phase only. */
@@ -51,7 +53,7 @@ class BoardAnimator(initial: Board) {
     private fun durationMs(s: Step): Int = when (val e = s.event) {
         is GameEvent.SwapAccepted -> 150
         is GameEvent.SwapRejected -> 250
-        is GameEvent.GemsCleared -> 200
+        is GameEvent.GemsCleared -> if (e.cells.any { (it.cell as? Cell.Gem)?.special.let { sp -> sp != null && sp != Special.NONE } }) 550 else 200
         is GameEvent.SpecialCreated -> 140
         is GameEvent.RockDamaged -> 120
         is GameEvent.RockBroken -> 200
