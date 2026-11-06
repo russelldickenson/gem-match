@@ -24,6 +24,15 @@ class ProgressTest {
 
     private fun fresh() = repo(File.createTempFile("progress", ".preferences_pb").also { it.delete(); it.deleteOnExit() })
 
+    @Test fun seenTipsArePersistedOnce() = runBlocking {
+        val r = fresh()
+        assertEquals(emptySet<String>(), r.progress.first().tipsSeen)
+        r.markTipSeen("rocks")
+        r.markTipSeen("rocks")
+        r.markTipSeen("ice")
+        assertEquals(setOf("rocks", "ice"), r.progress.first().tipsSeen)
+    }
+
     @Test fun noBoostersUntilLevelTenIsWon() = runBlocking {
         val r = fresh()
         for (id in 1..9) assertEquals(null, r.recordWin(id, 3, id + 1))

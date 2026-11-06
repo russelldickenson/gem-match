@@ -178,6 +178,12 @@ fun GameScreen(
         ) {
             WinContent(level, d, reduceMotion, onNext, onReplay, onLevelSelect)
         }
+        is GameDialog.ShowTip -> GameDialogFrame(
+            onDismiss = vm::dismissTip, reduceMotion = reduceMotion,
+            hero = { TipHero(d.tip, app.art) },
+        ) {
+            TipContent(d.tip, vm::dismissTip)
+        }
         GameDialog.Lost -> GameDialogFrame(
             onDismiss = null, reduceMotion = reduceMotion,
             hero = { HeroGems(level.gemTypes, reduceMotion, sad = true) },

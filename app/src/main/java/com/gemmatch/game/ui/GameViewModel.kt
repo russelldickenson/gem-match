@@ -30,6 +30,8 @@ sealed interface GameDialog {
     data object Pause : GameDialog
     data class Won(val stars: Int, val hasNext: Boolean, val reward: com.gemmatch.data.BoosterReward? = null) : GameDialog
     data object Lost : GameDialog
+    /** First-time explanation of a mechanic. */
+    data class ShowTip(val tip: Tip) : GameDialog
 }
 
 data class GameUiState(
@@ -62,10 +64,19 @@ class GameViewModel(
 
     private var pulseTick = 0
 
+    private val pendingTips = ArrayDeque<Tip>()
+    private val seenTips = HashSet<String>()
+
     init {
         viewModelScope.launch {
             val p = app.progress.progress.first()
             _ui.update { it.copy(hammers = p.hammers, shuffles = p.shuffles) }
+            seenTips += p.tipsSeen
+            if (level.id == 1) offerTip(Tip.Match)
+            if (level.layout.any { row -> row.any { it in "rRS" } }) offerTip(Tip.Rocks)
+            if (level.ice.isNotEmpty()) offerTip(Tip.Ice)
+            if (level.id >= com.gemmatch.data.BOOSTERS_FROM_LEVEL) offerTip(Tip.Boosters)
+            showNextTip()
         }
     }
 
@@ -76,6 +87,25 @@ class GameViewModel(
         if (steps.isEmpty()) return
         _ui.update { it.copy(busy = true) }
         playbackChannel.trySend(steps)
+    }
+
+    private fun offerTip(t: Tip) {
+        if (t.id !in seenTips && t !in pendingTips) pendingTips += t
+    }
+
+    /** Shows the next queued tip when the board is idle and nothing else is open. Marked seen as soon as it shows. */
+    private fun showNextTip() {
+        val s = _ui.value
+        if (s.busy || s.dialog != GameDialog.None || engine.phase != EnginePhase.Idle) return
+        val t = pendingTips.removeFirstOrNull() ?: return
+        seenTips += t.id
+        _ui.update { it.copy(dialog = GameDialog.ShowTip(t), hammerArmed = false) }
+        viewModelScope.launch { withContext(NonCancellable) { app.progress.markTipSeen(t.id) } }
+    }
+
+    fun dismissTip() {
+        _ui.update { if (it.dialog is GameDialog.ShowTip) it.copy(dialog = GameDialog.None) else it }
+        showNextTip()
     }
 
     fun toggleHammer() {
@@ -136,7 +166,18 @@ class GameViewModel(
                 sound.play(Sfx.Clear, e.depth)
                 specialSfx(e)?.let { sound.play(it) }
             }
-            is GameEvent.SpecialCreated -> sound.play(Sfx.Special)
+            is GameEvent.SpecialCreated -> {
+                sound.play(Sfx.Special)
+                when (val k = e.kind) {
+                    Cell.ColourBomb -> offerTip(Tip.ColourBomb)
+                    is Cell.Gem -> when (k.special) {
+                        Special.LINE_H, Special.LINE_V -> offerTip(Tip.LineGem)
+                        Special.TNT -> offerTip(Tip.Tnt)
+                        Special.NONE -> {}
+                    }
+                    else -> {}
+                }
+            }
             is GameEvent.RockDamaged -> sound.play(Sfx.RockHit)
             is GameEvent.RockBroken -> sound.play(Sfx.RockBreak)
             is GameEvent.IceBroken -> sound.play(Sfx.Ice)
@@ -171,7 +212,7 @@ class GameViewModel(
                 delay(450)
                 _ui.update { it.copy(dialog = GameDialog.Lost) }
             }
-            else -> {}
+            else -> showNextTip()
         }
     }
 

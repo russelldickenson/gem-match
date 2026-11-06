@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.gemmatch.game.model.Level
 import kotlinx.coroutines.flow.Flow
@@ -20,6 +21,8 @@ data class Progress(
     val reduceMotion: Boolean = false,
     val hammers: Int = STARTING_BOOSTERS,
     val shuffles: Int = STARTING_BOOSTERS,
+    /** Ids of tutorial tips the player has already seen. */
+    val tipsSeen: Set<String> = emptySet(),
 ) {
     fun starsFor(levelId: Int) = stars[levelId] ?: 0
 
@@ -44,6 +47,7 @@ enum class Booster { Hammer, Shuffle }
 data class BoosterReward(val hammers: Int, val shuffles: Int, val intro: Boolean = false)
 
 class ProgressRepository(private val store: DataStore<Preferences>) {
+    private val tipsKey = stringSetPreferencesKey("tips_seen")
     private val introKey = booleanPreferencesKey("boosters_intro_given")
     private val hammerKey = intPreferencesKey("boosters_hammer")
     private val shuffleKey = intPreferencesKey("boosters_shuffle")
@@ -62,6 +66,7 @@ class ProgressRepository(private val store: DataStore<Preferences>) {
         Progress(
             stars, p[highestKey] ?: 1, p[soundKey] ?: true, p[motionKey] ?: false,
             p[hammerKey] ?: STARTING_BOOSTERS, p[shuffleKey] ?: STARTING_BOOSTERS,
+            p[tipsKey] ?: emptySet(),
         )
     }
 
@@ -93,6 +98,10 @@ class ProgressRepository(private val store: DataStore<Preferences>) {
             if ((p[highestKey] ?: 1) < nextLevelNumber) p[highestKey] = nextLevelNumber
         }
         return reward
+    }
+
+    suspend fun markTipSeen(id: String) {
+        store.edit { p -> p[tipsKey] = (p[tipsKey] ?: emptySet()) + id }
     }
 
     suspend fun useBooster(b: Booster) {
