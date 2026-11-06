@@ -35,11 +35,15 @@ data class Progress(
 }
 
 const val STARTING_BOOSTERS = 0
-const val MAX_BOOSTERS = 99
+/** Most of each booster a player can hold. */
+const val MAX_BOOSTERS = 3
 
-/** Boosters appear from this level on. The first win of level 10 hands out [INTRO_GIFT] of each so level 11 starts with some. */
+/** Boosters appear from this level on. The first win of level 10 hands out [INTRO_GIFT] of each so level 11 starts with one. */
 const val BOOSTERS_FROM_LEVEL = 11
-const val INTRO_GIFT = 3
+const val INTRO_GIFT = 1
+
+/** After the intro gift, a booster is earned on the first win of every Nth level (alternating hammer, shuffle). */
+const val EARN_EVERY = 3
 
 enum class Booster { Hammer, Shuffle }
 
@@ -65,7 +69,7 @@ class ProgressRepository(private val store: DataStore<Preferences>) {
         }
         Progress(
             stars, p[highestKey] ?: 1, p[soundKey] ?: true, p[motionKey] ?: false,
-            p[hammerKey] ?: STARTING_BOOSTERS, p[shuffleKey] ?: STARTING_BOOSTERS,
+            (p[hammerKey] ?: STARTING_BOOSTERS).coerceAtMost(MAX_BOOSTERS), (p[shuffleKey] ?: STARTING_BOOSTERS).coerceAtMost(MAX_BOOSTERS),
             p[tipsKey] ?: emptySet(),
         )
     }
@@ -73,7 +77,7 @@ class ProgressRepository(private val store: DataStore<Preferences>) {
     /**
      * Stores the best star count; [nextLevelNumber] is the 1-based position that this win unlocks.
      * Boosters: the first win of level 10 (or the first win at 10+ for older saves) gives [INTRO_GIFT] of each;
-     * after that the first win of each level from 11 earns one (hammer on odd levels, shuffle on even).
+     * after that the first win of every third level (12, 15, 18, ...) earns one, alternating hammer and shuffle. Stock is capped at [MAX_BOOSTERS].
      */
     suspend fun recordWin(levelId: Int, stars: Int, nextLevelNumber: Int): BoosterReward? {
         var reward: BoosterReward? = null
@@ -82,13 +86,13 @@ class ProgressRepository(private val store: DataStore<Preferences>) {
             val firstWin = (p[key] ?: 0) == 0
             if (levelId >= BOOSTERS_FROM_LEVEL - 1 && p[introKey] != true) {
                 p[introKey] = true
-                p[hammerKey] = ((p[hammerKey] ?: STARTING_BOOSTERS) + INTRO_GIFT).coerceAtMost(MAX_BOOSTERS)
-                p[shuffleKey] = ((p[shuffleKey] ?: STARTING_BOOSTERS) + INTRO_GIFT).coerceAtMost(MAX_BOOSTERS)
+                p[hammerKey] = ((p[hammerKey] ?: STARTING_BOOSTERS).coerceAtMost(MAX_BOOSTERS) + INTRO_GIFT).coerceAtMost(MAX_BOOSTERS)
+                p[shuffleKey] = ((p[shuffleKey] ?: STARTING_BOOSTERS).coerceAtMost(MAX_BOOSTERS) + INTRO_GIFT).coerceAtMost(MAX_BOOSTERS)
                 reward = BoosterReward(INTRO_GIFT, INTRO_GIFT, intro = true)
-            } else if (firstWin && levelId >= BOOSTERS_FROM_LEVEL) {
-                val b = if (levelId % 2 == 1) Booster.Hammer else Booster.Shuffle
+            } else if (firstWin && levelId >= BOOSTERS_FROM_LEVEL && levelId % EARN_EVERY == 0) {
+                val b = if ((levelId / EARN_EVERY) % 2 == 0) Booster.Hammer else Booster.Shuffle
                 val bk = boosterKey(b)
-                val have = p[bk] ?: STARTING_BOOSTERS
+                val have = (p[bk] ?: STARTING_BOOSTERS).coerceAtMost(MAX_BOOSTERS)
                 if (have < MAX_BOOSTERS) {
                     p[bk] = have + 1
                     reward = if (b == Booster.Hammer) BoosterReward(1, 0) else BoosterReward(0, 1)
@@ -107,7 +111,7 @@ class ProgressRepository(private val store: DataStore<Preferences>) {
     suspend fun useBooster(b: Booster) {
         store.edit { p ->
             val k = boosterKey(b)
-            p[k] = ((p[k] ?: STARTING_BOOSTERS) - 1).coerceAtLeast(0)
+            p[k] = ((p[k] ?: STARTING_BOOSTERS).coerceAtMost(MAX_BOOSTERS) - 1).coerceAtLeast(0)
         }
     }
 

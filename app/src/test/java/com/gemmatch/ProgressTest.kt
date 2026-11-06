@@ -1,7 +1,7 @@
 package com.gemmatch
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import com.gemmatch.data.INTRO_GIFT
+import com.gemmatch.data.MAX_BOOSTERS
 import com.gemmatch.data.ProgressRepository
 import java.io.File
 import kotlinx.coroutines.flow.first
@@ -41,17 +41,30 @@ class ProgressTest {
         assertEquals(0, p.shuffles)
     }
 
-    @Test fun levelTenGivesTheIntroGiftOnceThenOnePerNewLevel() = runBlocking {
+    @Test fun levelTenGivesTheIntroGiftOnceThenOneEveryThirdLevel() = runBlocking {
         val r = fresh()
         val gift = r.recordWin(10, 2, 11)!!
         assertEquals(true, gift.intro)
-        assertEquals(INTRO_GIFT, r.progress.first().hammers)
+        assertEquals(1, r.progress.first().hammers)
+        assertEquals(1, r.progress.first().shuffles)
         assertEquals(null, r.recordWin(10, 3, 11)) // replay gives nothing
-        assertEquals(1, r.recordWin(11, 1, 12)!!.hammers) // odd level: hammer
-        assertEquals(1, r.recordWin(12, 1, 13)!!.shuffles) // even level: shuffle
-        assertEquals(null, r.recordWin(11, 3, 12))
+        assertEquals(null, r.recordWin(11, 1, 12)) // not a reward level
+        assertEquals(1, r.recordWin(12, 1, 13)!!.hammers)
+        assertEquals(null, r.recordWin(13, 1, 14))
+        assertEquals(null, r.recordWin(14, 1, 15))
+        assertEquals(1, r.recordWin(15, 1, 16)!!.shuffles)
+        assertEquals(null, r.recordWin(12, 3, 13)) // replay
         val p = r.progress.first()
-        assertEquals(INTRO_GIFT + 1, p.hammers)
-        assertEquals(INTRO_GIFT + 1, p.shuffles)
+        assertEquals(2, p.hammers)
+        assertEquals(2, p.shuffles)
+    }
+
+    @Test fun stockNeverExceedsTheCap() = runBlocking {
+        val r = fresh()
+        r.recordWin(10, 1, 11)
+        for (id in 11..100) r.recordWin(id, 1, id + 1)
+        val p = r.progress.first()
+        assertEquals(MAX_BOOSTERS, p.hammers)
+        assertEquals(MAX_BOOSTERS, p.shuffles)
     }
 }

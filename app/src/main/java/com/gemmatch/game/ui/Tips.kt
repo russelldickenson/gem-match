@@ -30,7 +30,7 @@ enum class Tip(val id: String, val title: String, val text: String) {
     ColourBomb("colour_bomb", "Colour bomb", "Matching 5 in a row makes a colour bomb. Swap it with any gem to clear every gem of that colour."),
     Boosters(
         "boosters", "Boosters",
-        "Hammer: tap it, then tap any tile to smash it. Shuffle: mixes up the board. Neither costs a move. Win new levels to earn more.",
+        "Hammer: tap it, then tap any tile to smash it. Shuffle: mixes up the board. Neither costs a move. You can hold up to 3 of each, and earn more every few levels.",
     ),
 }
 
