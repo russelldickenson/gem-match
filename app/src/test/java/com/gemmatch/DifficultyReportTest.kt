@@ -29,6 +29,7 @@ class DifficultyReportTest {
         for (g in MatchFinder.find(board)) {
             s += g.cells.size * (if (g.type in wanted) 2 else 1)
             if (g.longestRun >= 4 || g.crossed) s += 4
+            for (p in g.cells) if (board.iceAt(p) > 0) s += 3
         }
         board[a] = ca; board[b] = cb
         return s
@@ -58,11 +59,19 @@ class DifficultyReportTest {
         70.0, 68.0, 66.0, 64.0, 85.0,
         60.0, 58.0, 56.0, 54.0, 80.0,
         50.0, 48.0, 46.0, 44.0, 38.0,
-        66.0, 64.0, 62.0, 60.0, 78.0,
-        56.0, 54.0, 52.0, 50.0, 72.0,
-        46.0, 44.0, 42.0, 40.0, 66.0,
-        38.0, 36.0, 34.0, 32.0, 28.0,
     )
+
+    /** Levels 31+: win rate drifts from ~70% to ~39%, every 5th level is easier and every 10th a harder zone finale. */
+    private fun target(index: Int): Double {
+        if (index < targets.size) return targets[index]
+        val id = index + 1
+        val base = 70.0 - (id - 31) * 0.45
+        return when {
+            id % 10 == 0 -> base - 6
+            id % 5 == 0 -> base + 18
+            else -> base
+        }
+    }
 
     /** For each level, scans move counts and prints the one whose greedy win rate is closest to its target. */
     @Test fun tune() {
@@ -74,12 +83,12 @@ class DifficultyReportTest {
             var best = l.moves
             var bestRate = -1.0
             var bestErr = Double.MAX_VALUE
-            for (m in 10..64 step 2) {
+            for (m in 10..80 step 2) {
                 val r = winRate(l.copy(moves = m), 60, true)
-                val err = kotlin.math.abs(r - targets[i])
+                val err = kotlin.math.abs(r - target(i))
                 if (err < bestErr) { bestErr = err; best = m; bestRate = r }
             }
-            sb.append("%5d  %6.0f  %5d  %7.1f\n".format(l.id, targets[i], best, bestRate))
+            sb.append("%5d  %6.0f  %5d  %7.1f\n".format(l.id, target(i), best, bestRate))
         }
         println("TUNE_REPORT\n$sb")
     }

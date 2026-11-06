@@ -2,7 +2,7 @@
   "id": 25,
   "rows": 8,
   "cols": 8,
-  "moves": 22,
+  "moves": 20,
   "gemTypes": [
     "ruby",
     "emerald",
@@ -14,18 +14,18 @@
   "goals": [
     {
       "type": "gem",
-      "gem": "sapphire",
-      "count": 14
-    },
-    {
-      "type": "gem",
-      "gem": "opal",
+      "gem": "citrine",
       "count": 12
     },
     {
       "type": "gem",
-      "gem": "amethyst",
+      "gem": "emerald",
       "count": 10
+    },
+    {
+      "type": "gem",
+      "gem": "sapphire",
+      "count": 8
     }
   ],
   "layout": [

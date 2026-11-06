@@ -2,7 +2,7 @@
   "id": 28,
   "rows": 8,
   "cols": 8,
-  "moves": 26,
+  "moves": 44,
   "gemTypes": [
     "ruby",
     "emerald",
@@ -18,24 +18,24 @@
     },
     {
       "type": "gem",
-      "gem": "sapphire",
-      "count": 14
+      "gem": "ruby",
+      "count": 12
     },
     {
       "type": "gem",
       "gem": "amethyst",
-      "count": 14
+      "count": 10
     }
   ],
   "layout": [
-    "#......#",
+    "##....##",
+    "#.S..S.#",
     "........",
-    "..R..R..",
-    "...RR...",
-    "...RR...",
-    "..R..R..",
+    "S......S",
+    "S......S",
     "........",
-    "#......#"
+    "#.S..S.#",
+    "##....##"
   ],
   "seed": 1028
 }

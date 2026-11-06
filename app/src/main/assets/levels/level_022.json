@@ -2,7 +2,7 @@
   "id": 22,
   "rows": 8,
   "cols": 8,
-  "moves": 32,
+  "moves": 20,
   "gemTypes": [
     "ruby",
     "emerald",
@@ -14,21 +14,26 @@
   "goals": [
     {
       "type": "rock",
-      "count": 8
+      "count": 4
     },
     {
       "type": "gem",
-      "gem": "sapphire",
+      "gem": "ruby",
       "count": 12
+    },
+    {
+      "type": "gem",
+      "gem": "amethyst",
+      "count": 10
     }
   ],
   "layout": [
     "........",
     "........",
-    "R.R..R.R",
     "........",
+    "#.r..r.#",
+    "#..rr..#",
     "........",
-    "R.R..R.R",
     "........",
     "........"
   ],

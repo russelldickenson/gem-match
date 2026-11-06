@@ -24,9 +24,10 @@ type level struct {
 	Goals    []goal   `json:"goals"`
 	Layout   []string `json:"layout"`
 	Seed     int      `json:"seed"`
+	Ice      []string `json:"ice,omitempty"`
 }
 
-var all = []string{"ruby", "emerald", "sapphire", "citrine", "amethyst", "opal"}
+var all = []string{"ruby", "emerald", "sapphire", "citrine", "amethyst", "opal", "quartz", "turquoise"}
 
 func g(gem string, n int) goal { return goal{Type: "gem", Gem: gem, Count: n} }
 func rocks(n int) goal         { return goal{Type: "rock", Count: n} }
@@ -56,11 +57,12 @@ func mk(rows, cols int, pts string, ch byte, into map[[2]int]byte) {
 
 func main() {
 	var levels []level
-	add := func(moves, n int, goals []goal, layout []string) {
+	addI := func(moves, n int, goals []goal, layout, ice []string) {
 		id := len(levels) + 1
 		rows, cols := len(layout), len(layout[0])
-		levels = append(levels, level{id, rows, cols, moves, all[:n], goals, layout, 1000 + id})
+		levels = append(levels, level{ID: id, Rows: rows, Cols: cols, Moves: moves, GemTypes: all[:n], Goals: goals, Layout: layout, Seed: 1000 + id, Ice: ice})
 	}
+	add := func(moves, n int, goals []goal, layout []string) { addI(moves, n, goals, layout, nil) }
 	plain := grid(8, 8, nil)
 
 	// 1-5: teaching, no rocks, 4 gems
@@ -120,45 +122,16 @@ func main() {
 	add(32, 6, []goal{rocks(6), g("ruby", 12), g("opal", 12)}, grid(8, 8, m))
 	add(36, 6, []goal{g("ruby", 12), g("emerald", 10), g("sapphire", 10)}, plain) // easier
 
-	// 21-25: tougher mixes
-	m = map[[2]int]byte{}
-	mk(8, 8, "0,0 0,1 1,0 0,6 0,7 1,7 6,0 7,0 7,1 6,7 7,6 7,7", '#', m)
-	mk(8, 8, "3,3 3,4 4,3 4,4", 'S', m)
-	add(32, 6, []goal{rocks(4), g("ruby", 14), g("citrine", 12)}, grid(8, 8, m))
-	m = map[[2]int]byte{}
-	mk(8, 8, "2,0 2,2 2,5 2,7 5,0 5,2 5,5 5,7", 'R', m)
-	add(32, 6, []goal{rocks(8), g("sapphire", 12)}, grid(8, 8, m))
-	m = map[[2]int]byte{}
-	mk(8, 8, "3,1 3,2 3,5 3,6 4,1 4,6", 'S', m)
-	add(34, 6, []goal{rocks(6), g("emerald", 14), g("opal", 12)}, grid(8, 8, m))
-	m = map[[2]int]byte{}
-	mk(8, 8, "0,0 0,7 7,0 7,7 0,1 0,6 7,1 7,6", '#', m)
-	mk(8, 8, "3,3 3,4 4,3 4,4", 'R', m)
-	add(32, 6, []goal{rocks(4), g("ruby", 14), g("amethyst", 12), g("citrine", 10)}, grid(8, 8, m))
-	add(38, 6, []goal{g("sapphire", 14), g("opal", 12), g("amethyst", 10)}, plain) // easier
-
-	// 26-30: finale
-	m = map[[2]int]byte{}
-	mk(8, 8, "1,1 1,6 6,1 6,6 3,3 3,4 4,3 4,4", 'R', m)
-	add(34, 6, []goal{rocks(8), g("ruby", 14), g("emerald", 12)}, grid(8, 8, m))
-	m = map[[2]int]byte{}
-	mk(8, 8, "2,3 2,4 3,2 3,5 4,2 4,5 5,3 5,4", 'S', m)
-	add(36, 6, []goal{rocks(8), g("citrine", 14), g("opal", 14)}, grid(8, 8, m))
-	m = map[[2]int]byte{}
-	mk(8, 8, "0,0 0,7 7,0 7,7", '#', m)
-	mk(8, 8, "2,2 2,5 5,2 5,5 3,3 3,4 4,3 4,4", 'R', m)
-	add(36, 6, []goal{rocks(8), g("sapphire", 14), g("amethyst", 14)}, grid(8, 8, m))
-	m = map[[2]int]byte{}
-	mk(8, 8, "1,2 1,5 3,0 3,7 4,0 4,7 6,2 6,5", 'S', m)
-	add(38, 6, []goal{rocks(8), g("ruby", 16), g("emerald", 14), g("opal", 12)}, grid(8, 8, m))
-	add(44, 6, []goal{g("ruby", 16), g("emerald", 14), g("sapphire", 14), g("citrine", 12)}, plain) // easier
+	generate(addI)
 
 	// Moves tuned with the greedy bot (DifficultyReportTest, GEM_TUNE=1) so win rates fall steadily from level 6,
 	// with an easier level every 5th and a hard finale. Levels 1-5 keep generous moves; 6-20 get a +2 learning buffer.
 	tuned := map[int]int{
 		6: 14, 7: 12, 8: 20, 9: 22, 10: 24, 11: 16, 12: 20, 13: 28, 14: 16, 15: 16,
-		16: 34, 17: 38, 18: 22, 19: 24, 20: 22, 21: 26, 22: 32, 23: 36, 24: 22, 25: 22,
-		26: 28, 27: 36, 28: 26, 29: 42, 30: 22,
+		16: 34, 17: 38, 18: 22, 19: 24, 20: 22,
+	}
+	for id, m := range tunedGenerated {
+		tuned[id] = m
 	}
 	for i := range levels {
 		if m, ok := tuned[levels[i].ID]; ok {

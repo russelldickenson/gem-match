@@ -2,14 +2,15 @@
   "id": 42,
   "rows": 8,
   "cols": 8,
-  "moves": 24,
+  "moves": 36,
   "gemTypes": [
     "ruby",
     "emerald",
     "sapphire",
     "citrine",
     "amethyst",
-    "opal"
+    "opal",
+    "quartz"
   ],
   "goals": [
     {
@@ -18,24 +19,24 @@
     },
     {
       "type": "gem",
-      "gem": "citrine",
-      "count": 16
+      "gem": "ruby",
+      "count": 14
     },
     {
       "type": "gem",
-      "gem": "emerald",
-      "count": 14
+      "gem": "quartz",
+      "count": 12
     }
   ],
   "layout": [
+    "...##...",
     "........",
-    "RRR..RRR",
+    ".R.RR.R.",
     "........",
     "........",
+    ".R.RR.R.",
     "........",
-    "........",
-    "RRR..RRR",
-    "........"
+    "...##..."
   ],
   "seed": 1042
 }

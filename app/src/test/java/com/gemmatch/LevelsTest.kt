@@ -32,12 +32,16 @@ class LevelsTest {
         ).forEach { assertTrue(it, LevelParser.parse(it).isFailure) }
     }
 
-    @Test fun fiftyLevelsLoad() {
+    @Test fun hundredLevelsLoad() {
         val ls = loadAll()
-        assertEquals(50, ls.size)
+        assertEquals(100, ls.size)
         ls.forEachIndexed { i, l -> assertEquals(i + 1, l.id) }
         assertTrue(ls.take(5).all { it.layout.none { row -> row.any { c -> c in "rRS" } } && it.gemTypes.size == 4 })
         assertTrue(ls.drop(5).take(1).all { it.layout.any { row -> row.any { c -> c in "rRS" } } })
+        assertTrue(ls.filter { it.id >= 21 }.any { it.ice.isNotEmpty() })
+        assertTrue(ls.filter { it.id in 31..50 }.all { it.gemTypes.size == 7 })
+        assertTrue(ls.filter { it.id >= 51 }.all { it.gemTypes.size == 8 })
+        assertTrue(ls.any { l -> l.goals.any { it is com.gemmatch.game.model.Goal.Collect && it.gem == com.gemmatch.game.model.GemType.TURQUOISE } })
     }
 
     /** Random bot: 200 runs per level, prints win rate, fails if a level is never won. */
