@@ -6,6 +6,7 @@ import android.media.SoundPool
 
 enum class Sfx(val resName: String) {
     Swap("sfx_swap"), Invalid("sfx_invalid"), Clear("sfx_clear"), Special("sfx_special"),
+    Line("sfx_line"), Tnt("sfx_tnt"), Bomb("sfx_bomb"),
     RockHit("sfx_rock_hit"), RockBreak("sfx_rock_break"), Win("sfx_win"), Lose("sfx_lose"), Tap("sfx_tap"),
 }
 
@@ -18,7 +19,7 @@ class SoundManager(context: Context) {
 
     private val pool: SoundPool? = try {
         SoundPool.Builder()
-            .setMaxStreams(4)
+            .setMaxStreams(8)
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_GAME)

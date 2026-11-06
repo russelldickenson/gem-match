@@ -8,7 +8,9 @@ import com.gemmatch.game.engine.EnginePhase
 import com.gemmatch.game.engine.GameEngine
 import com.gemmatch.game.engine.GameEvent
 import com.gemmatch.game.engine.Step
+import com.gemmatch.game.model.Cell
 import com.gemmatch.game.model.Level
+import com.gemmatch.game.model.Special
 import com.gemmatch.game.model.Pos
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
@@ -68,12 +70,33 @@ class GameViewModel(
         return if (s.busy || s.dialog != GameDialog.None) null else engine.findHint()
     }
 
+    /** Sound for the strongest special gem that fired in this clear, if any. */
+    private fun specialSfx(e: GameEvent.GemsCleared): Sfx? {
+        var best: Sfx? = null
+        for (c in e.cells) {
+            val s = when (val cell = c.cell) {
+                Cell.ColourBomb -> Sfx.Bomb
+                is Cell.Gem -> when (cell.special) {
+                    Special.TNT -> Sfx.Tnt
+                    Special.LINE_H, Special.LINE_V -> Sfx.Line
+                    Special.NONE -> null
+                }
+                else -> null
+            } ?: continue
+            if (best == null || s.ordinal > best.ordinal) best = s
+        }
+        return best
+    }
+
     fun onStepStart(step: Step) {
         val sound = app.sound
         when (val e = step.event) {
             is GameEvent.SwapAccepted -> { sound.play(Sfx.Swap); _ui.update { it.copy(movesLeft = e.movesLeft) } }
             is GameEvent.SwapRejected -> sound.play(Sfx.Invalid)
-            is GameEvent.GemsCleared -> sound.play(Sfx.Clear, e.depth)
+            is GameEvent.GemsCleared -> {
+                sound.play(Sfx.Clear, e.depth)
+                specialSfx(e)?.let { sound.play(it) }
+            }
             is GameEvent.SpecialCreated -> sound.play(Sfx.Special)
             is GameEvent.RockDamaged -> sound.play(Sfx.RockHit)
             is GameEvent.RockBroken -> sound.play(Sfx.RockBreak)
