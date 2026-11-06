@@ -1,0 +1,36 @@
+{
+  "id": 39,
+  "rows": 8,
+  "cols": 8,
+  "moves": 22,
+  "gemTypes": [
+    "ruby",
+    "emerald",
+    "sapphire",
+    "citrine",
+    "amethyst",
+    "opal"
+  ],
+  "goals": [
+    {
+      "type": "rock",
+      "count": 10
+    },
+    {
+      "type": "gem",
+      "gem": "amethyst",
+      "count": 16
+    }
+  ],
+  "layout": [
+    "........",
+    ".r.RR.r.",
+    "........",
+    "R..SS..R",
+    "R..SS..R",
+    "........",
+    ".r.RR.r.",
+    "........"
+  ],
+  "seed": 1039
+}

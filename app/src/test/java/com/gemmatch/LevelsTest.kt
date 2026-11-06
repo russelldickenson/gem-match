@@ -32,9 +32,9 @@ class LevelsTest {
         ).forEach { assertTrue(it, LevelParser.parse(it).isFailure) }
     }
 
-    @Test fun thirtyLevelsLoad() {
+    @Test fun fiftyLevelsLoad() {
         val ls = loadAll()
-        assertEquals(30, ls.size)
+        assertEquals(50, ls.size)
         ls.forEachIndexed { i, l -> assertEquals(i + 1, l.id) }
         assertTrue(ls.take(5).all { it.layout.none { row -> row.any { c -> c in "rRS" } } && it.gemTypes.size == 4 })
         assertTrue(ls.drop(5).take(1).all { it.layout.any { row -> row.any { c -> c in "rRS" } } })

@@ -58,13 +58,19 @@ class DifficultyReportTest {
         70.0, 68.0, 66.0, 64.0, 85.0,
         60.0, 58.0, 56.0, 54.0, 80.0,
         50.0, 48.0, 46.0, 44.0, 38.0,
+        66.0, 64.0, 62.0, 60.0, 78.0,
+        56.0, 54.0, 52.0, 50.0, 72.0,
+        46.0, 44.0, 42.0, 40.0, 66.0,
+        38.0, 36.0, 34.0, 32.0, 28.0,
     )
 
     /** For each level, scans move counts and prints the one whose greedy win rate is closest to its target. */
     @Test fun tune() {
         assumeTrue(System.getenv("GEM_TUNE") != null)
         val sb = StringBuilder("level  target  moves  greedy%\n")
+        val from = (System.getenv("GEM_TUNE_FROM") ?: "1").toInt()
         for ((i, l) in loadAll().withIndex()) {
+            if (l.id < from) continue
             var best = l.moves
             var bestRate = -1.0
             var bestErr = Double.MAX_VALUE
