@@ -38,7 +38,9 @@ fun BoardCanvas(
     cols: Int,
     cellDp: Dp,
     inputEnabled: Boolean,
+    hammerArmed: Boolean,
     onSwap: (Pos, Pos) -> Unit,
+    onHammer: (Pos) -> Unit,
     onInteract: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -56,6 +58,8 @@ fun BoardCanvas(
     val enabled by rememberUpdatedState(inputEnabled)
     val swap by rememberUpdatedState(onSwap)
     val interact by rememberUpdatedState(onInteract)
+    val armed by rememberUpdatedState(hammerArmed)
+    val hammer by rememberUpdatedState(onHammer)
 
     Canvas(
         modifier = modifier
@@ -79,7 +83,7 @@ fun BoardCanvas(
                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
                         val dx = change.position.x - down.position.x
                         val dy = change.position.y - down.position.y
-                        if (!fired && start != null && maxOf(abs(dx), abs(dy)) >= threshold) {
+                        if (!fired && start != null && !armed && maxOf(abs(dx), abs(dy)) >= threshold) {
                             fired = true
                             val target = if (abs(dx) >= abs(dy)) Pos(start.row, start.col + if (dx > 0) 1 else -1)
                             else Pos(start.row + if (dy > 0) 1 else -1, start.col)
@@ -90,7 +94,9 @@ fun BoardCanvas(
                             }
                         }
                         if (event.type == PointerEventType.Release || !change.pressed) {
-                            if (!fired && start != null) handleTap(animator, animator.base, start, swap)
+                            if (!fired && start != null) {
+                                if (armed) hammer(start) else handleTap(animator, animator.base, start, swap)
+                            }
                             break
                         }
                     }

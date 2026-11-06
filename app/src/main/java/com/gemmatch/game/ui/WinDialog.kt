@@ -115,6 +115,13 @@ internal fun WinContent(
     val praise = when (won.stars) { 3 -> "Perfect!"; 2 -> "Great job!"; else -> "Nice!" }
     CartoonText("Level complete", 36.sp)
     Text("$praise  ·  Level ${level.id}", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+    won.reward?.let {
+        Text(
+            if (it.intro) "Boosters unlocked! +${it.hammers} Hammer, +${it.shuffles} Shuffle"
+            else "+1 ${if (it.hammers > 0) "Hammer" else "Shuffle"} booster earned",
+            color = GemColors.Accent, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold,
+        )
+    }
     if (won.hasNext) {
         PlayButton(onNext, Modifier.entrance(450, motion), label = "NEXT LEVEL", widthFraction = 1f, glyph = CartoonGlyph.Next, fontSize = 24.sp)
     }

@@ -74,7 +74,7 @@ type shape struct {
 
 func (s shape) sd(q v2, t float64) float64 {
 	r := math.Max(s.radius-t, 3)
-	return s.base.inset(t + r).sd(q) - r
+	return s.base.inset(t+r).sd(q) - r
 }
 
 type col struct{ r, g, b float64 }

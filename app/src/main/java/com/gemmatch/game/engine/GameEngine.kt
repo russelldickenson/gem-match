@@ -56,12 +56,21 @@ class GameEngine(val level: Level, seed: Long? = level.seed, startBoard: Board? 
                     else -> Cell.Empty
                 }
             }
+            applyIce(b)
             RefillGenerator.fill(b, level.gemTypes, rng)
             if (DeadlockDetector.hasValidMove(b)) return b
         }
         val b = Board(level.rows, level.cols)
+        applyIce(b)
         RefillGenerator.fill(b, level.gemTypes, rng)
         return Shuffler.shuffle(b, level.gemTypes, rng)
+    }
+
+    private fun applyIce(b: Board) {
+        for (r in 0 until minOf(level.rows, level.ice.size)) for (c in 0 until level.cols) {
+            val ch = level.ice[r][c]
+            if (ch == '1' || ch == '2') b.setIce(Pos(r, c), ch - '0')
+        }
     }
 
     fun findHint(): Pair<Pos, Pos>? = DeadlockDetector.allValidSwaps(board, stopAtFirst = true).firstOrNull()
@@ -82,18 +91,49 @@ class GameEngine(val level: Level, seed: Long? = level.seed, startBoard: Board? 
         steps += Step(GameEvent.SwapAccepted(a, b, movesLeft), board.copy())
 
         phase = EnginePhase.Resolving
-        var plan: ClearPlan? = when {
+        val plan: ClearPlan? = when {
             ca is Cell.ColourBomb && cb is Cell.Gem -> bombPlan(b, cb)
             cb is Cell.ColourBomb && ca is Cell.Gem -> bombPlan(a, ca)
             else -> matchPlan(setOf(a, b), forced = setOfNotNull(a.takeIf { isTnt(board[a]) }, b.takeIf { isTnt(board[b]) }))
         }
+        resolveAndFinish(plan, steps)
+        return steps
+    }
+
+    /** Hammer booster: smashes one gem (a special still fires) or rock. Costs no move. */
+    fun useHammer(p: Pos): List<Step> {
+        if (phase != EnginePhase.Idle || !board.inBounds(p)) return emptyList()
+        val plan = when (board[p]) {
+            is Cell.Gem, Cell.ColourBomb -> expand(linkedSetOf(p), setOf(p), emptyMap())
+            is Cell.Rock -> ClearPlan(emptySet(), mapOf(p to 3), emptySet(), emptyMap())
+            else -> return emptyList()
+        }
+        val steps = ArrayList<Step>()
+        steps += Step(GameEvent.HammerUsed(p), board.copy())
+        phase = EnginePhase.Resolving
+        resolveAndFinish(plan, steps)
+        return steps
+    }
+
+    /** Shuffle booster: rearranges the pieces, no move cost. */
+    fun useShuffle(): List<Step> {
+        if (phase != EnginePhase.Idle) return emptyList()
+        board = Shuffler.shuffle(board, level.gemTypes, rng)
+        return listOf(Step(GameEvent.BoardShuffled, board.copy()))
+    }
+
+    private fun resolveAndFinish(first: ClearPlan?, steps: MutableList<Step>) {
+        var plan = first
         var depth = 0
         while (plan != null) {
             apply(plan, depth, steps)
             depth++
             plan = matchPlan(emptySet())
         }
+        finish(steps)
+    }
 
+    private fun finish(steps: MutableList<Step>) {
         phase = EnginePhase.CheckGoals
         if (goals.isComplete()) {
             phase = EnginePhase.Won
@@ -109,7 +149,6 @@ class GameEngine(val level: Level, seed: Long? = level.seed, startBoard: Board? 
             }
             phase = EnginePhase.Idle
         }
-        return steps
     }
 
     private fun isTnt(c: Cell) = c is Cell.Gem && c.special == Special.TNT
@@ -195,10 +234,24 @@ class GameEngine(val level: Level, seed: Long? = level.seed, startBoard: Board? 
     private fun apply(plan: ClearPlan, depth: Int, steps: MutableList<Step>) {
         val cleared = plan.clear.map { ClearedCell(it, board[it]) }
         for (p in plan.clear) board[p] = Cell.Empty
-        steps += Step(GameEvent.GemsCleared(cleared, depth), board.copy())
+        if (cleared.isNotEmpty()) steps += Step(GameEvent.GemsCleared(cleared, depth), board.copy())
 
         val perType = cleared.mapNotNull { (it.cell as? Cell.Gem)?.type }.groupingBy { it }.eachCount()
         for ((t, n) in perType) goalSteps(goals.gemsCleared(t, n), steps)
+
+        var iceBroken = 0
+        for (p in plan.clear) {
+            val hp = board.iceAt(p)
+            if (hp <= 0) continue
+            board.setIce(p, hp - 1)
+            if (hp == 1) {
+                iceBroken++
+                steps += Step(GameEvent.IceBroken(p), board.copy())
+            } else {
+                steps += Step(GameEvent.IceDamaged(p, hp - 1), board.copy())
+            }
+        }
+        if (iceBroken > 0) goalSteps(goals.iceBroken(iceBroken), steps)
 
         for ((p, kind) in plan.specials) {
             board[p] = kind

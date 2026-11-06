@@ -16,6 +16,10 @@ sealed interface GameEvent {
     data class SpecialCreated(val cell: Pos, val kind: Cell) : GameEvent
     data class RockDamaged(val cell: Pos, val newHp: Int) : GameEvent
     data class RockBroken(val cell: Pos) : GameEvent
+    data class IceDamaged(val cell: Pos, val newHp: Int) : GameEvent
+    data class IceBroken(val cell: Pos) : GameEvent
+    /** Hammer booster smashed the tile at [cell]. */
+    data class HammerUsed(val cell: Pos) : GameEvent
     data class GemsFell(val moves: List<FallMove>) : GameEvent
     data class GemsSpawned(val spawns: List<Spawn>) : GameEvent
     data class GoalProgress(val goalIndex: Int, val newCount: Int) : GameEvent

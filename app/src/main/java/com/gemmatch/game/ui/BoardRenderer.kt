@@ -43,6 +43,7 @@ class BoardRenderer(private val painter: GemPainter, private val art: GemArt) {
         painter.linePulse = hintPulse
         margin = cellPx * MARGIN_FRACTION
         drawPanel(s, base)
+        drawIce(s, step?.board ?: base)
         val left = margin
         val top = margin
         s.clipRect(left, top, left + base.cols * cell, top + base.rows * cell) {
@@ -93,6 +94,13 @@ class BoardRenderer(private val painter: GemPainter, private val art: GemArt) {
                 s.drawRoundRect(if ((r + c) % 2 == 0) GemColors.Cell else GemColors.CellAlt, co, sz, radius)
                 s.drawRoundRect(GemColors.CellBorder, co, sz, radius, style = borderStroke)
             }
+        }
+    }
+
+    private fun drawIce(s: DrawScope, b: Board) {
+        for (r in 0 until b.rows) for (c in 0 until b.cols) {
+            val hp = b.iceAt(Pos(r, c))
+            if (hp > 0) s.drawIceTile(hp, px(c.toFloat()), py(r.toFloat()), cell)
         }
     }
 
@@ -159,6 +167,16 @@ class BoardRenderer(private val painter: GemPainter, private val art: GemArt) {
                 statics(s, after, null, 0f, skipA = e.cell)
                 val sc = 1f - 0.08f * sin(PI * t).toFloat()
                 painter.drawPiece(s, after[e.cell], px(e.cell.col.toFloat()), py(e.cell.row.toFloat()), cell, sc)
+            }
+            is GameEvent.HammerUsed -> {
+                statics(s, after, null, 0f)
+                val cx = px(e.cell.col.toFloat())
+                val cy = py(e.cell.row.toFloat())
+                s.drawCircle(Color.White, cell * (0.3f + 0.6f * t), Offset(cx, cy), alpha = 1f - t, style = Stroke(width = cell * 0.1f))
+            }
+            is GameEvent.IceBroken -> {
+                statics(s, after, null, 0f)
+                s.drawIceTile(1, px(e.cell.col.toFloat()), py(e.cell.row.toFloat()), cell * (1f + 0.25f * t), alpha = 1f - t)
             }
             is GameEvent.RockBroken -> {
                 statics(s, after, null, 0f)

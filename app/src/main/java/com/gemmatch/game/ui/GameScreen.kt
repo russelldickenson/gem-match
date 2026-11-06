@@ -135,9 +135,16 @@ fun GameScreen(
                 BoardCanvas(
                     animator = animator, renderer = renderer, rows = level.rows, cols = level.cols,
                     cellDp = cellDp, inputEnabled = !ui.busy && ui.dialog == GameDialog.None,
-                    onSwap = vm::onSwap, onInteract = { interactions++ },
+                    hammerArmed = ui.hammerArmed, onSwap = vm::onSwap, onHammer = vm::onHammer,
+                    onInteract = { interactions++ },
                 )
                 if (span < 0f) Box {}
+            }
+            if (level.id >= com.gemmatch.data.BOOSTERS_FROM_LEVEL) {
+                BoosterBar(
+                    app.art, ui.hammers, ui.shuffles, ui.hammerArmed, enabled = !ui.busy && ui.dialog == GameDialog.None,
+                    onHammer = vm::toggleHammer, onShuffle = vm::onShuffleBooster,
+                )
             }
         }
         if (ui.dialog == GameDialog.Pause) {
@@ -233,6 +240,7 @@ private fun GoalChip(goal: Goal, count: Int, pulseKey: Int, compact: Boolean = f
     val name = when (goal) {
         is Goal.Collect -> goal.gem.id
         is Goal.BreakRocks -> "rocks"
+        is Goal.BreakIce -> "ice"
     }
     Row(
         Modifier
@@ -246,6 +254,7 @@ private fun GoalChip(goal: Goal, count: Int, pulseKey: Int, compact: Boolean = f
             when (goal) {
                 is Goal.Collect -> painter.drawGem(this, goal.gem, com.gemmatch.game.model.Special.NONE, size.width / 2, size.height / 2, size.width, 1f, 1f)
                 is Goal.BreakRocks -> painter.drawRock(this, 2, size.width / 2, size.height / 2, size.width, 1f, 1f)
+                is Goal.BreakIce -> drawIceTile(2, size.width / 2, size.height / 2, size.width)
             }
         }
         Text(

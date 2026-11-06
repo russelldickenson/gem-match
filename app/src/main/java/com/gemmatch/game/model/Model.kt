@@ -29,6 +29,13 @@ sealed interface Cell {
 class Board(val rows: Int, val cols: Int) {
     private val cells = Array<Cell>(rows * cols) { Cell.Empty }
 
+    /** Ice layer under the tiles: 0 none, 1 or 2 = hits left. Lives on the cell, not the piece, so gems fall through it. */
+    private val ice = IntArray(rows * cols)
+
+    fun iceAt(p: Pos): Int = ice[p.row * cols + p.col]
+    fun setIce(p: Pos, hp: Int) { ice[p.row * cols + p.col] = hp }
+    fun countIce(): Int = ice.count { it > 0 }
+
     operator fun get(p: Pos): Cell = cells[p.row * cols + p.col]
     operator fun get(r: Int, c: Int): Cell = cells[r * cols + c]
     operator fun set(p: Pos, v: Cell) { cells[p.row * cols + p.col] = v }
@@ -44,6 +51,7 @@ class Board(val rows: Int, val cols: Int) {
     fun copy(): Board {
         val b = Board(rows, cols)
         cells.copyInto(b.cells)
+        ice.copyInto(b.ice)
         return b
     }
 
@@ -58,9 +66,9 @@ class Board(val rows: Int, val cols: Int) {
     }
 
     override fun equals(other: Any?) =
-        other is Board && rows == other.rows && cols == other.cols && cells.contentEquals(other.cells)
+        other is Board && rows == other.rows && cols == other.cols && cells.contentEquals(other.cells) && ice.contentEquals(other.ice)
 
-    override fun hashCode() = cells.contentHashCode() * 31 + rows
+    override fun hashCode() = (cells.contentHashCode() * 31 + ice.contentHashCode()) * 31 + rows
 
     override fun toString() = buildString {
         for (r in 0 until rows) {
@@ -87,6 +95,8 @@ sealed interface Goal {
     val count: Int
     data class Collect(val gem: GemType, override val count: Int) : Goal
     data class BreakRocks(override val count: Int) : Goal
+    /** Clear the tiles on [count] ice cells until the ice is gone. */
+    data class BreakIce(override val count: Int) : Goal
 }
 
 data class Level(
@@ -99,6 +109,8 @@ data class Level(
     /** Rows of [cols] chars: '.' gem, '#' hole, 'r' 1hp rock, 'R' 2hp rock, 'S' 3hp rock. */
     val layout: List<String>,
     val seed: Long?,
+    /** Optional ice layer, rows of [cols] chars: '.' none, '1' one-hit ice, '2' two-hit ice. Empty means no ice. */
+    val ice: List<String> = emptyList(),
 )
 
 /** Board position helpers shared by the logic classes. */

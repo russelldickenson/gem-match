@@ -25,6 +25,8 @@ class GemArt(context: Context) {
     val overlayLineV = load(context, "overlay_line_v")
     val overlayColourBomb = load(context, "overlay_colour_bomb")
     val tnt = load(context, "tnt")
+    val boosterHammer = load(context, "booster_hammer")
+    val boosterShuffle = load(context, "booster_shuffle")
 
     val sparklesAvailable = sparkles.all { it != null }
 

@@ -18,6 +18,7 @@ private data class LevelDto(
     val goals: List<GoalDto>,
     val layout: List<String>? = null,
     val seed: Long? = null,
+    val ice: List<String>? = null,
 )
 
 object LevelParser {
@@ -41,6 +42,15 @@ object LevelParser {
         val layout = dto.layout ?: List(dto.rows) { ".".repeat(dto.cols) }
         if (layout.size != dto.rows || layout.any { it.length != dto.cols }) throw LevelFormatException("Layout does not match size")
         if (layout.any { row -> row.any { it !in ".#rRS" } }) throw LevelFormatException("Layout has unknown symbol")
+        val ice = dto.ice ?: emptyList()
+        if (ice.isNotEmpty()) {
+            if (ice.size != dto.rows || ice.any { it.length != dto.cols }) throw LevelFormatException("Ice layer does not match size")
+            if (ice.any { row -> row.any { it !in ".12" } }) throw LevelFormatException("Ice layer has unknown symbol")
+            for (r in 0 until dto.rows) for (c in 0 until dto.cols) {
+                if (ice[r][c] != '.' && layout[r][c] != '.') throw LevelFormatException("Ice must sit under a gem cell")
+            }
+        }
+        val iceCells = ice.sumOf { row -> row.count { it != '.' } }
         val rocks = layout.sumOf { row -> row.count { it in "rRS" } }
         if (dto.goals.isEmpty()) throw LevelFormatException("Level has no goals")
         val goals = dto.goals.map { g ->
@@ -55,9 +65,13 @@ object LevelParser {
                     if (g.count > rocks) throw LevelFormatException("Not enough rocks for goal")
                     Goal.BreakRocks(g.count)
                 }
+                "ice" -> {
+                    if (g.count > iceCells) throw LevelFormatException("Not enough ice for goal")
+                    Goal.BreakIce(g.count)
+                }
                 else -> throw LevelFormatException("Unknown goal type '${g.type}'")
             }
         }
-        return Level(dto.id, dto.rows, dto.cols, dto.moves, types, goals, layout, dto.seed)
+        return Level(dto.id, dto.rows, dto.cols, dto.moves, types, goals, layout, dto.seed, ice)
     }
 }

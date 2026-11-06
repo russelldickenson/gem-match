@@ -6,6 +6,7 @@ import android.media.SoundPool
 
 enum class Sfx(val resName: String) {
     Swap("sfx_swap"), Invalid("sfx_invalid"), Clear("sfx_clear"), Special("sfx_special"),
+    Hammer("sfx_hammer"), Ice("sfx_ice"), Shuffle("sfx_shuffle"),
     Line("sfx_line"), Tnt("sfx_tnt"), Bomb("sfx_bomb"),
     RockHit("sfx_rock_hit"), RockBreak("sfx_rock_break"), Win("sfx_win"), Lose("sfx_lose"), Tap("sfx_tap"),
 }

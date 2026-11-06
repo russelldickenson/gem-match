@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gemmatch.GemMatchApp
 import com.gemmatch.audio.Sfx
+import com.gemmatch.data.Booster
 import com.gemmatch.game.engine.EnginePhase
 import com.gemmatch.game.engine.GameEngine
 import com.gemmatch.game.engine.GameEvent
@@ -18,6 +19,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -26,7 +28,7 @@ import kotlinx.coroutines.withContext
 sealed interface GameDialog {
     data object None : GameDialog
     data object Pause : GameDialog
-    data class Won(val stars: Int, val hasNext: Boolean) : GameDialog
+    data class Won(val stars: Int, val hasNext: Boolean, val reward: com.gemmatch.data.BoosterReward? = null) : GameDialog
     data object Lost : GameDialog
 }
 
@@ -38,6 +40,10 @@ data class GameUiState(
     val dialog: GameDialog = GameDialog.None,
     val busy: Boolean = false,
     val message: String? = null,
+    val hammers: Int = 0,
+    val shuffles: Int = 0,
+    /** Hammer is selected: the next board tap smashes that tile. */
+    val hammerArmed: Boolean = false,
 )
 
 class GameViewModel(
@@ -56,12 +62,45 @@ class GameViewModel(
 
     private var pulseTick = 0
 
+    init {
+        viewModelScope.launch {
+            val p = app.progress.progress.first()
+            _ui.update { it.copy(hammers = p.hammers, shuffles = p.shuffles) }
+        }
+    }
+
     fun onSwap(a: Pos, b: Pos) {
         val s = _ui.value
         if (s.busy || s.dialog != GameDialog.None) return
         val steps = engine.trySwap(a, b)
         if (steps.isEmpty()) return
         _ui.update { it.copy(busy = true) }
+        playbackChannel.trySend(steps)
+    }
+
+    fun toggleHammer() {
+        val s = _ui.value
+        if (s.busy || s.dialog != GameDialog.None || s.hammers <= 0) return
+        _ui.update { it.copy(hammerArmed = !it.hammerArmed) }
+    }
+
+    fun onHammer(p: Pos) {
+        val s = _ui.value
+        if (!s.hammerArmed || s.busy || s.dialog != GameDialog.None || s.hammers <= 0) return
+        val steps = engine.useHammer(p)
+        if (steps.isEmpty()) return
+        _ui.update { it.copy(busy = true, hammerArmed = false, hammers = it.hammers - 1) }
+        viewModelScope.launch { withContext(NonCancellable) { app.progress.useBooster(Booster.Hammer) } }
+        playbackChannel.trySend(steps)
+    }
+
+    fun onShuffleBooster() {
+        val s = _ui.value
+        if (s.busy || s.dialog != GameDialog.None || s.shuffles <= 0) return
+        val steps = engine.useShuffle()
+        if (steps.isEmpty()) return
+        _ui.update { it.copy(busy = true, hammerArmed = false, shuffles = it.shuffles - 1) }
+        viewModelScope.launch { withContext(NonCancellable) { app.progress.useBooster(Booster.Shuffle) } }
         playbackChannel.trySend(steps)
     }
 
@@ -100,11 +139,17 @@ class GameViewModel(
             is GameEvent.SpecialCreated -> sound.play(Sfx.Special)
             is GameEvent.RockDamaged -> sound.play(Sfx.RockHit)
             is GameEvent.RockBroken -> sound.play(Sfx.RockBreak)
+            is GameEvent.IceBroken -> sound.play(Sfx.Ice)
+            is GameEvent.IceDamaged -> sound.play(Sfx.RockHit)
+            is GameEvent.HammerUsed -> sound.play(Sfx.Hammer)
             is GameEvent.GoalProgress -> _ui.update { st ->
                 val counts = st.goalCounts.toMutableList().also { it[e.goalIndex] = e.newCount }
                 st.copy(goalCounts = counts, goalPulse = e.goalIndex to ++pulseTick)
             }
-            GameEvent.BoardShuffled -> _ui.update { it.copy(message = "No moves. Shuffling.") }
+            GameEvent.BoardShuffled -> {
+                sound.play(Sfx.Shuffle)
+                _ui.update { it.copy(message = "Shuffling") }
+            }
             else -> {}
         }
     }
@@ -115,10 +160,11 @@ class GameViewModel(
         when (engine.phase) {
             EnginePhase.Won -> viewModelScope.launch {
                 val stars = com.gemmatch.game.logic.StarRating.rate(engine.movesLeft, level.moves)
-                withContext(NonCancellable) { app.progress.recordWin(level.id, stars, levelIndex + 2) }
+                var rewardEarned: com.gemmatch.data.BoosterReward? = null
+                withContext(NonCancellable) { val reward = app.progress.recordWin(level.id, stars, levelIndex + 2); rewardEarned = reward }
                 app.sound.play(Sfx.Win)
                 delay(450)
-                _ui.update { it.copy(dialog = GameDialog.Won(stars, levelIndex + 1 < levels.size)) }
+                _ui.update { it.copy(dialog = GameDialog.Won(stars, levelIndex + 1 < levels.size, rewardEarned)) }
             }
             EnginePhase.Lost -> viewModelScope.launch {
                 app.sound.play(Sfx.Lose)

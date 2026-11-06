@@ -57,6 +57,8 @@ class BoardAnimator(initial: Board) {
         is GameEvent.SpecialCreated -> 140
         is GameEvent.RockDamaged -> 120
         is GameEvent.RockBroken -> 200
+        is GameEvent.HammerUsed -> 220
+        is GameEvent.IceBroken -> 180
         is GameEvent.GemsFell -> {
             var m = 1
             for (i in e.moves.indices) m = maxOf(m, e.moves[i].to.row - e.moves[i].from.row)

@@ -168,4 +168,26 @@ func main() {
 	b = newBuf(0.05)
 	b.tone(0, 0.05, 900, 700, 1, 0)
 	write(dir, "sfx_tap", b)
+
+	// hammer: heavy thud with a bright clack
+	b = newBuf(0.3)
+	b.tone(0, 0.22, 170, 55, 1.3, 1)
+	b.noise(0, 0.05, 1.8, 0.5, 0.2, r)
+	b.tone(0.01, 0.08, 1500, 900, 0.3, 0)
+	write(dir, "sfx_hammer", b)
+
+	// ice: glassy crack and tinkle
+	b = newBuf(0.4)
+	b.noise(0, 0.06, 1.6, 0.7, 0.4, r)
+	for i, f := range []float64{2349, 3136, 2794, 3951} {
+		b.tone(0.02+float64(i)*0.05, 0.22, f, f*0.98, 0.35, 0)
+	}
+	write(dir, "sfx_ice", b)
+
+	// shuffle: airy swish up then down
+	b = newBuf(0.55)
+	b.noise(0, 0.5, 1.2, 0.05, 0.5, r)
+	b.tone(0, 0.25, 300, 900, 0.4, 0.5)
+	b.tone(0.25, 0.25, 900, 350, 0.4, 0.5)
+	write(dir, "sfx_shuffle", b)
 }
