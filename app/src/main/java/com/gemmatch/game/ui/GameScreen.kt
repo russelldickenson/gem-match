@@ -297,32 +297,41 @@ private fun GameDialogFrame(
                         alpha = ((enter.value - 0.82f) / 0.12f).coerceIn(0f, 1f)
                     },
             ) {
-                // orange cartoon frame around a navy well, like the board
-                Box(Modifier.fillMaxWidth().padding(top = if (hero != null) heroHeight - 50.dp else 0.dp, bottom = 8.dp).cartoon(corner = 32.dp, border = 4.dp, shadow = 6.dp).padding(10.dp)) {
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(Brush.verticalGradient(listOf(WellTop, GemColors.Panel)))
-                            .drawBehind {
-                                drawRoundRect(Color.White, Offset.Zero, Size(size.width, size.height * 0.28f), CornerRadius(24.dp.toPx()), alpha = 0.06f)
-                                val bmp = art.sparkles[1] ?: return@drawBehind
-                                val d = 16.dp.toPx().toInt()
-                                for (p in SPARKLE_SPOTS) {
-                                    drawImage(
-                                        bmp, srcSize = IntSize(bmp.width, bmp.height),
-                                        dstOffset = IntOffset((p.x * size.width).toInt(), (p.y * size.height).toInt()), dstSize = IntSize(d, d), alpha = 0.4f,
-                                    )
-                                }
-                            }
-                            .padding(start = 22.dp, end = 22.dp, bottom = 22.dp, top = if (hero != null) heroHeight - 52.dp else 22.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                    ) { content() }
-                }
-                hero?.let { Box(Modifier.align(Alignment.TopCenter)) { it() } }
+                DialogCard(hero, heroHeight, content)
             }
         }
+    }
+}
+
+/** The pause-style card: orange cartoon frame around a navy well, with an optional hero overlapping the top edge. */
+@Composable
+internal fun DialogCard(hero: (@Composable () -> Unit)?, heroHeight: Dp = 96.dp, content: @Composable () -> Unit) {
+    val art = (LocalContext.current.applicationContext as GemMatchApp).art
+    Box {
+    // orange cartoon frame around a navy well, like the board
+    Box(Modifier.fillMaxWidth().padding(top = if (hero != null) heroHeight - 50.dp else 0.dp, bottom = 8.dp).cartoon(corner = 32.dp, border = 4.dp, shadow = 6.dp).padding(10.dp)) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(Brush.verticalGradient(listOf(WellTop, GemColors.Panel)))
+                .drawBehind {
+                    drawRoundRect(Color.White, Offset.Zero, Size(size.width, size.height * 0.28f), CornerRadius(24.dp.toPx()), alpha = 0.06f)
+                    val bmp = art.sparkles[1] ?: return@drawBehind
+                    val d = 16.dp.toPx().toInt()
+                    for (p in SPARKLE_SPOTS) {
+                        drawImage(
+                            bmp, srcSize = IntSize(bmp.width, bmp.height),
+                            dstOffset = IntOffset((p.x * size.width).toInt(), (p.y * size.height).toInt()), dstSize = IntSize(d, d), alpha = 0.4f,
+                        )
+                    }
+                }
+                .padding(start = 22.dp, end = 22.dp, bottom = 22.dp, top = if (hero != null) heroHeight - 52.dp else 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) { content() }
+    }
+    hero?.let { Box(Modifier.align(Alignment.TopCenter)) { it() } }
     }
 }
 

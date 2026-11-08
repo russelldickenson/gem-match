@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.size
 import com.gemmatch.game.model.GemType
 import com.gemmatch.game.model.Special
 import com.gemmatch.game.ui.CELL_PADDING
+import com.gemmatch.game.ui.DialogCard
+import com.gemmatch.game.ui.HeroGems
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -67,7 +69,7 @@ fun MainMenu(
     onSound: (Boolean) -> Unit,
     onReduceMotion: (Boolean) -> Unit,
 ) {
-    BackdropBox(reduceMotion = true, glowY = 0.3f) {
+    BackdropBox(reduceMotion = true, glowY = 0.3f, tint = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f)) {
         Column(
             Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -77,12 +79,14 @@ fun MainMenu(
                 SettingButton("Reduce motion", SettingIcon.Motion, progress.reduceMotion, onReduceMotion)
             }
             Spacer(Modifier.weight(1f))
-            AnimatedLogo(progress.reduceMotion, Modifier.fillMaxWidth(0.94f))
-            Spacer(Modifier.height(48.dp))
+            DialogCard(hero = { HeroGems(listOf(GemType.RUBY, GemType.SAPPHIRE, GemType.EMERALD), progress.reduceMotion) }) {
+                CartoonText("Gem Match", 40.sp)
+            }
+            Spacer(Modifier.height(32.dp))
             if (hasLevels) {
-                PlayButton(onPlay)
-                Spacer(Modifier.height(20.dp))
-                MenuPlate("Select level", CartoonGlyph.Grid, 30.dp, 56.dp, 0.5f, false, onLevelSelect)
+                PlayButton(onPlay, widthFraction = 0.58f, fontSize = 26.sp)
+                Spacer(Modifier.height(16.dp))
+                MenuPlate("Select level", CartoonGlyph.Grid, 26.dp, 48.dp, 0.4f, false, onLevelSelect)
             } else {
                 Text("No levels could be loaded.", color = GemColors.Danger, style = MaterialTheme.typography.bodyLarge)
             }
