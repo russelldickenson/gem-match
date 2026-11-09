@@ -7,3 +7,4 @@ local.properties
 captures/
 release.keystore
 keystore.properties
+gem_match.apk
