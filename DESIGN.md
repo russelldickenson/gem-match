@@ -134,6 +134,7 @@ Big, soft corners: 20dp plates, 28dp for the main call to action, 32dp dialog fr
 - **Play button:** gold plate, 76dp tall, white ExtraBold label with a dark offset text shadow and a leading glyph.
 - **GemButton:** mint (primary) or blue (secondary) cartoon plate, minimum 56dp, glyph plus label. "Compact" variant for pairs.
 - **Dialog card:** gold cartoon frame, 10dp padding, navy gradient well with a faint top sheen. Springs in with a slight overshoot (instant when motion is reduced).
+- **Zone banner (level map):** every 10 levels a named cartoon plate (e.g. Ruby Meadow) with the zone's gem on the left and the level range on the right. Zone plates cycle violet `#8B6CF0`, teal `#2DD4BF`, pink `#F2689A` (gradients down to `#5B3FC4`, `#0F8F82`, `#B92B5E`); the backdrop tint follows the zone.
 - **Setting toggle:** 48dp circle; teal ring and bright glyph when on, dim glyph with a slash when off. Always labelled underneath.
 - **Hero gems:** three gems above the title or dialog; they breathe slowly (still when motion is reduced, slumped and faded on defeat).
 

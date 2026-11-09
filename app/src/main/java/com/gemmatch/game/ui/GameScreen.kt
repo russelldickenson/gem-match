@@ -129,7 +129,6 @@ fun GameScreen(
             TopBar(level, ui.movesLeft, onPause = vm::pause)
             GoalBar(level, ui)
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-                val span = 1f + 2 * BoardRenderer.MARGIN_FRACTION / 1f * 0f // keep explicit: margin counted below
                 val m = 2 * BoardRenderer.MARGIN_FRACTION
                 val cellDp = minOf(maxWidth / (level.cols + m), maxHeight / (level.rows + m))
                 BoardCanvas(
@@ -138,7 +137,6 @@ fun GameScreen(
                     hammerArmed = ui.hammerArmed, onSwap = vm::onSwap, onHammer = vm::onHammer,
                     onInteract = { interactions++ },
                 )
-                if (span < 0f) Box {}
             }
             if (level.id >= com.gemmatch.data.BOOSTERS_FROM_LEVEL) {
                 BoosterBar(
@@ -264,8 +262,8 @@ private fun GoalChip(goal: Goal, count: Int, pulseKey: Int, compact: Boolean = f
             }
         }
         Text(
-            if (compact) "$count/${goal.count}" else "  $count / ${goal.count}  ",
-            Modifier.padding(horizontal = if (compact) 6.dp else 0.dp),
+            if (compact) "$count/${goal.count}" else "$count / ${goal.count}",
+            Modifier.padding(horizontal = if (compact) 6.dp else 8.dp),
             fontSize = if (compact) 16.sp else 20.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1, softWrap = false,
         )
         if (done) CheckMark()

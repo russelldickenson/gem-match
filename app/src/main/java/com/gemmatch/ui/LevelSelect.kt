@@ -197,21 +197,44 @@ private fun LevelRow(
     }
 }
 
+private class ZoneName(val name: String, val gem: com.gemmatch.game.model.GemType)
+
+private val zoneNames = listOf(
+    ZoneName("Ruby Meadow", com.gemmatch.game.model.GemType.RUBY),
+    ZoneName("Emerald Woods", com.gemmatch.game.model.GemType.EMERALD),
+    ZoneName("Sapphire Bay", com.gemmatch.game.model.GemType.SAPPHIRE),
+    ZoneName("Citrine Dunes", com.gemmatch.game.model.GemType.CITRINE),
+    ZoneName("Amethyst Hollow", com.gemmatch.game.model.GemType.AMETHYST),
+    ZoneName("Opal Isles", com.gemmatch.game.model.GemType.OPAL),
+    ZoneName("Quartz Peaks", com.gemmatch.game.model.GemType.QUARTZ),
+    ZoneName("Turquoise Lagoon", com.gemmatch.game.model.GemType.TURQUOISE),
+    ZoneName("Ruby Canyon", com.gemmatch.game.model.GemType.RUBY),
+    ZoneName("Starlit Summit", com.gemmatch.game.model.GemType.OPAL),
+)
+
 @Composable
 private fun ZoneBanner(zone: Int, from: Int, to: Int) {
     val z = zones[zone % zones.size]
+    val zn = zoneNames.getOrNull(zone)
+    val name = zn?.name ?: "Zone ${zone + 1}"
+    val painter = LocalGemPainter.current
+    val shadow = TextStyle(shadow = Shadow(GemColors.FrameOutline, Offset(2f, 3f), 0f))
     Box(Modifier.fillMaxWidth().height(BANNER_H), contentAlignment = Alignment.Center) {
-        Box(
+        Row(
             Modifier
-                .fillMaxWidth(0.62f)
-                .height(38.dp)
-                .cartoon(corner = 14.dp, border = 3.dp, shadow = 3.dp, top = z.top, bottom = z.bottom),
-            contentAlignment = Alignment.Center,
+                .fillMaxWidth(0.8f)
+                .height(44.dp)
+                .cartoon(corner = 14.dp, border = 3.dp, shadow = 3.dp, top = z.top, bottom = z.bottom)
+                .padding(horizontal = 10.dp)
+                .semantics(mergeDescendants = true) { contentDescription = "$name, levels $from to $to" },
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (zn != null) Canvas(Modifier.size(32.dp)) { painter.drawGem(this, zn.gem, com.gemmatch.game.model.Special.NONE, size.width / 2, size.height / 2, size.width, 1f, 1f) }
             Text(
-                "Levels $from–$to", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold,
-                style = TextStyle(shadow = Shadow(GemColors.FrameOutline, Offset(2f, 3f), 0f)),
+                name, Modifier.weight(1f).padding(start = 8.dp), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold,
+                maxLines = 1, style = shadow,
             )
+            Text("$from–$to", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, style = shadow)
         }
     }
 }
