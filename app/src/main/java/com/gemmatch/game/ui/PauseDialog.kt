@@ -81,11 +81,11 @@ internal fun PauseContent(
     Row(Modifier.entrance(300, motion), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             SettingButton("Sound", SettingIcon.Sound, soundOn, onSound)
-            Text("Sound", color = GemColors.TextDim, fontSize = 12.sp)
+            Text("Sound", color = GemColors.TextDim, fontSize = 14.sp)
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             SettingButton("Less motion", SettingIcon.Motion, reduceMotion, onReduceMotion)
-            Text("Less motion", color = GemColors.TextDim, fontSize = 12.sp)
+            Text("Less motion", color = GemColors.TextDim, fontSize = 14.sp)
         }
     }
 }

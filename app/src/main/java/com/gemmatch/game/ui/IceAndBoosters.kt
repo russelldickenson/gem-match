@@ -25,7 +25,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -84,44 +86,63 @@ fun DrawScope.drawShuffleGlyph(color: Color) {
 
 @Composable
 internal fun BoosterBar(art: GemArt, hammers: Int, shuffles: Int, hammerArmed: Boolean, enabled: Boolean, onHammer: () -> Unit, onShuffle: () -> Unit) {
-androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (hammerArmed) Text("Tap a tile to smash it", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = GemColors.Accent)
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
-    ) {
-        BoosterButton("Hammer", art.boosterHammer, hammers, hammerArmed, enabled, onHammer) { drawHammerGlyph(it) }
-        BoosterButton("Shuffle", art.boosterShuffle, shuffles, false, enabled, onShuffle) { drawShuffleGlyph(it) }
-    }
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (hammerArmed) {
+            Text(
+                "Tap a tile to smash it", Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = GemColors.Accent,
+            )
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
+        ) {
+            BoosterButton("Hammer", art.boosterHammer, hammers, hammerArmed, enabled, onHammer) { drawHammerGlyph(it) }
+            BoosterButton("Shuffle", art.boosterShuffle, shuffles, false, enabled, onShuffle) { drawShuffleGlyph(it) }
+        }
     }
 }
 
 @Composable
 private fun BoosterButton(name: String, image: androidx.compose.ui.graphics.ImageBitmap?, count: Int, active: Boolean, enabled: Boolean, onClick: () -> Unit, glyph: DrawScope.(Color) -> Unit) {
     val usable = enabled && count > 0
-    Box(
+    // the armed hammer can always be tapped again to cancel, even when its last charge is spent
+    val tappable = usable || (active && enabled)
+    val label = if (active) "Cancel" else name
+    androidx.compose.foundation.layout.Column(
         Modifier
-            .size(64.dp)
-            .flatPlate(corner = 18.dp, border = if (active) 4.dp else 2.dp)
-            .then(if (active) Modifier.background(GemColors.Accent.copy(alpha = 0.25f), androidx.compose.foundation.shape.RoundedCornerShape(18.dp)) else Modifier)
-            .clickable(enabled = usable, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = "$name booster, $count left${if (active) ", selected. Tap a tile" else ""}" },
-        contentAlignment = Alignment.Center,
+            .clickable(enabled = tappable, role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                contentDescription = if (active) "Cancel $name, tap to put it away" else "$name booster, $count left"
+            },
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (image != null) {
-            Canvas(Modifier.size(46.dp)) {
-                drawImage(
-                    image, srcSize = androidx.compose.ui.unit.IntSize(image.width, image.height),
-                    dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt()),
-                    alpha = if (usable) 1f else 0.4f,
-                )
-            }
-        } else {
-            Canvas(Modifier.size(34.dp)) { glyph(if (usable) Color.White else GemColors.TextDim.copy(alpha = 0.5f)) }
-        }
         Box(
-            Modifier.align(Alignment.TopEnd).padding(3.dp).size(22.dp).background(if (count > 0) GemColors.FrameBottom else GemColors.StarOff, CircleShape),
+            Modifier
+                .size(64.dp)
+                .flatPlate(corner = 18.dp, border = if (active) 4.dp else 2.dp)
+                .then(if (active) Modifier.background(GemColors.Accent.copy(alpha = 0.25f), androidx.compose.foundation.shape.RoundedCornerShape(18.dp)) else Modifier),
             contentAlignment = Alignment.Center,
-        ) { Text("$count", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = Color.White) }
+        ) {
+            if (image != null) {
+                Canvas(Modifier.size(46.dp)) {
+                    drawImage(
+                        image, srcSize = androidx.compose.ui.unit.IntSize(image.width, image.height),
+                        dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt()),
+                        alpha = if (usable) 1f else 0.4f,
+                    )
+                }
+            } else {
+                Canvas(Modifier.size(34.dp)) { glyph(if (usable) Color.White else GemColors.TextDim.copy(alpha = 0.5f)) }
+            }
+            Box(
+                Modifier.align(Alignment.TopEnd).padding(2.dp).size(26.dp).background(if (count > 0) GemColors.FrameBottom else GemColors.StarOff, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { Text("$count", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Color.White) }
+        }
+        Text(
+            label, Modifier.padding(top = 2.dp), fontSize = 14.sp, fontWeight = FontWeight.Bold,
+            color = if (active) GemColors.Accent else if (usable) Color.White else GemColors.TextDim,
+        )
     }
 }

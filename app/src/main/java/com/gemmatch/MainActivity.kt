@@ -50,7 +50,7 @@ fun GemMatchRoot(appVm: AppViewModel, app: GemMatchApp) {
     val progress by appVm.progress.collectAsStateWithLifecycle()
     when (val s = screen) {
         Screen.Menu -> MainMenu(
-            progress, appVm.loadErrors, appVm.levels.isNotEmpty(),
+            progress, appVm.loadErrors, appVm.levels.isNotEmpty(), appVm.levels,
             onPlay = appVm::play, onLevelSelect = appVm::toLevelSelect,
             onSound = appVm::setSound, onReduceMotion = appVm::setReduceMotion,
         )

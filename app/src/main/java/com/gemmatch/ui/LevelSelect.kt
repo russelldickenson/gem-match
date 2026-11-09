@@ -63,7 +63,7 @@ import com.gemmatch.game.model.Level
 import com.gemmatch.ui.theme.GemColors
 import kotlin.math.sin
 
-private const val ZONE_SIZE = 10
+internal const val ZONE_SIZE = 10
 private val ROW_H = 124.dp
 private val CENTER = 52.dp
 private val BANNER_H = 56.dp
@@ -137,8 +137,9 @@ private fun LevelHeader(levels: List<Level>, progress: Progress, onBack: () -> U
                 .semantics(mergeDescendants = true) { contentDescription = "$earned of ${levels.size * 3} stars" },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("★", color = GemColors.FrameTop, fontSize = 18.sp)
-            Text("$earned/${levels.size * 3}", Modifier.padding(start = 6.dp), color = white, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+            val painter = LocalGemPainter.current
+            Canvas(Modifier.size(22.dp)) { painter.drawStarShape(this, size.width / 2, size.height / 2, size.width / 2, GemColors.Star) }
+            Text("$earned/${levels.size * 3}", Modifier.padding(start = 6.dp), color = white, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
         }
     }
 }
@@ -183,14 +184,14 @@ private fun LevelRow(
             LevelNode(level.id, d, unlocked, done, isCurrent, reduceMotion) { onPick(index) }
             if (done) {
                 Spacer(Modifier.height(4.dp))
-                StarsRow(stars, 16.dp)
+                StarsRow(stars, 20.dp)
             } else if (isCurrent) {
                 Box(
                     Modifier
                         .offset(y = (-10).dp)
                         .background(Color.White, RoundedCornerShape(10.dp))
                         .padding(horizontal = 12.dp, vertical = 2.dp),
-                ) { Text("PLAY", color = GemColors.FrameOutline, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold) }
+                ) { Text("PLAY", color = GemColors.FrameOutline, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold) }
             }
         }
     }

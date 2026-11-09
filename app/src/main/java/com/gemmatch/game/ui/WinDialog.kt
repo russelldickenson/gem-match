@@ -115,6 +115,7 @@ internal fun WinContent(
     val praise = when (won.stars) { 3 -> "Perfect!"; 2 -> "Great job!"; else -> "Nice!" }
     CartoonText("Level complete", 36.sp)
     Text("$praise  ·  Level ${level.id}", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+    Text(zoneLine(level.id, won.hasNext), color = GemColors.TextDim, fontSize = 16.sp, fontWeight = FontWeight.Bold)
     won.reward?.let {
         Text(
             if (it.intro) "Boosters unlocked! +${it.hammers} Hammer, +${it.shuffles} Shuffle"
@@ -134,5 +135,16 @@ internal fun WinContent(
             "Levels", onLevelSelect, Modifier.weight(1f).entrance(620, motion), primary = false,
             description = "Level Select", icon = CartoonGlyph.Grid, compact = true,
         )
+    }
+}
+
+/** Distance to the next zone of [com.gemmatch.ui.ZONE_SIZE] levels, for the win dialog. */
+private fun zoneLine(levelId: Int, hasNext: Boolean): String {
+    if (!hasNext) return "All levels done!"
+    val left = com.gemmatch.ui.ZONE_SIZE - levelId % com.gemmatch.ui.ZONE_SIZE
+    return when {
+        levelId % com.gemmatch.ui.ZONE_SIZE == 0 -> "Zone complete!"
+        left == 1 -> "1 more level to the next zone"
+        else -> "$left more levels to the next zone"
     }
 }

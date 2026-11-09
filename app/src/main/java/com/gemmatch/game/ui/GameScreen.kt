@@ -212,7 +212,7 @@ private fun TopBar(level: Level, movesLeft: Int, onPause: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             CartoonText("$movesLeft", 52.sp)
-            Text("MOVES", fontSize = 12.sp, color = GemColors.TextDim, fontWeight = FontWeight.Bold)
+            Text("MOVES", fontSize = 16.sp, color = GemColors.TextDim, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(8.dp))
     }
