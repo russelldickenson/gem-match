@@ -225,13 +225,16 @@ private val cartoonTextBrush = androidx.compose.ui.graphics.Brush.verticalGradie
 
 /** Text in the cartoon style of the grid frame: bright gradient fill, thick dark outline, hard drop shadow. */
 @Composable
-fun CartoonText(text: String, fontSize: androidx.compose.ui.unit.TextUnit, modifier: Modifier = Modifier) {
+fun CartoonText(
+    text: String, fontSize: androidx.compose.ui.unit.TextUnit, modifier: Modifier = Modifier,
+    brush: androidx.compose.ui.graphics.Brush? = null,
+) {
     val base = androidx.compose.ui.text.TextStyle(fontSize = fontSize, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, textAlign = TextAlign.Center)
     val outline = Stroke(width = fontSize.value * 0.3f, join = androidx.compose.ui.graphics.StrokeJoin.Round)
     Box(modifier, contentAlignment = Alignment.Center) {
         Text(text, Modifier.offset(y = (fontSize.value * 0.06f).dp).clearAndSetSemantics {}, style = base.copy(color = GemColors.FrameShadow, drawStyle = outline))
         Text(text, Modifier.clearAndSetSemantics {}, style = base.copy(color = GemColors.FrameOutline, drawStyle = outline))
-        Text(text, style = base.copy(brush = cartoonTextBrush))
+        Text(text, style = base.copy(brush = brush ?: cartoonTextBrush))
     }
 }
 

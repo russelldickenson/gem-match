@@ -1,5 +1,14 @@
 package com.gemmatch.game.ui
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -59,6 +68,8 @@ internal fun HeroGems(types: List<GemType>, reduceMotion: Boolean, modifier: Mod
     }
 }
 
+private enum class Leave { Restart, Levels }
+
 private data class Quad(val i: Int, val cx: Float, val d: Float, val rot: Float)
 
 @Composable
@@ -74,9 +85,28 @@ internal fun PauseContent(
     )
     GoalBar(level, ui, compact = true)
     PlayButton(onResume, Modifier.entrance(120, motion), label = "RESUME", widthFraction = 1f)
-    Row(Modifier.fillMaxWidth().entrance(220, motion), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        GemButton("Restart", onReplay, Modifier.weight(1f), primary = false, icon = CartoonGlyph.Replay, compact = true)
-        GemButton("Levels", onLevelSelect, Modifier.weight(1f), description = "Level Select", primary = false, icon = CartoonGlyph.Grid, compact = true)
+    // leaving the attempt asks first, so a stray tap beside RESUME can't throw the level away
+    var leaving by remember { mutableStateOf<Leave?>(null) }
+    val pending = leaving
+    if (pending == null) {
+        Row(Modifier.fillMaxWidth().entrance(220, motion), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            GemButton("Restart", { leaving = Leave.Restart }, Modifier.weight(1f), primary = false, icon = CartoonGlyph.Replay, compact = true)
+            GemButton("Levels", { leaving = Leave.Levels }, Modifier.weight(1f), description = "Level Select", primary = false, icon = CartoonGlyph.Grid, compact = true)
+        }
+    } else {
+        Text(
+            if (pending == Leave.Restart) "Restart and lose this attempt?" else "Leave and lose this attempt?",
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            GemButton("Cancel", { leaving = null }, Modifier.weight(1f), primary = false, compact = true)
+            GemButton(
+                if (pending == Leave.Restart) "Restart" else "Leave", if (pending == Leave.Restart) onReplay else onLevelSelect,
+                Modifier.weight(1f), compact = true,
+                description = if (pending == Leave.Restart) "Yes, restart" else "Yes, leave to level select",
+            )
+        }
     }
     Row(Modifier.entrance(300, motion), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {

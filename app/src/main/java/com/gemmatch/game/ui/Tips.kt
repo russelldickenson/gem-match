@@ -22,25 +22,30 @@ import com.gemmatch.ui.PlayButton
 
 /** One-time explanations. [id] is what gets stored once the player has seen it. */
 enum class Tip(val id: String, val title: String, val text: String) {
-    Match("match", "Match gems", "Swap two neighbouring gems to line up 3 or more of the same kind. Reach the goals before you run out of moves."),
-    Rocks("rocks", "Rocks", "Rocks block the board and gems can't fall through them. Match gems next to a rock to chip it away. Big rocks take several hits."),
-    Ice("ice", "Ice", "Ice sits under the tiles. Clear the tile on top to crack it. Thick ice takes two hits."),
-    LineGem("line_gem", "Line gem", "Matching 4 in a row makes a line gem. Match it to clear its whole row or column."),
-    Tnt("tnt", "TNT", "Matching gems in an L or T shape makes TNT. Match it to blast everything around it."),
-    ColourBomb("colour_bomb", "Colour bomb", "Matching 5 in a row makes a colour bomb. Swap it with any gem to clear every gem of that colour."),
+    Match("match", "Match gems", "Swap two neighbouring gems to line up 3 or more. Reach the goals before you run out of moves."),
+    Rocks("rocks", "Rocks", "Rocks block the board. Match gems next to a rock to chip it. Big rocks take several hits."),
+    Ice("ice", "Ice", "Ice sits under tiles. Clear the tile on top to crack it. Thick ice takes two hits."),
+    LineGem("line_gem", "Line gem", "Match 4 in a row to make a line gem. Match it to clear its row or column."),
+    Tnt("tnt", "TNT", "Match gems in an L or T to make TNT. Match it to blast everything around it."),
+    ColourBomb("colour_bomb", "Colour bomb", "Match 5 in a row to make a colour bomb. Swap it with any gem to clear that colour."),
     Boosters(
         "boosters", "Boosters",
-        "Hammer: tap it, then tap any tile to smash it. Shuffle: mixes up the board. Neither costs a move. You can hold up to 3 of each, and earn more every few levels.",
+        "Hammer: tap it, then tap a tile to smash it. Shuffle: mixes up the board. Neither costs a move. Hold up to 3 of each; earn more every few levels.",
     ),
 }
 
 @Composable
 internal fun TipContent(tip: Tip, onDismiss: () -> Unit) {
     CartoonText(tip.title, 34.sp)
+    TipText(tip)
+    PlayButton(onDismiss, label = "GOT IT", widthFraction = 1f, glyph = CartoonGlyph.Next, fontSize = 24.sp)
+}
+
+@Composable
+internal fun TipText(tip: Tip) {
     Text(
         tip.text, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, lineHeight = 23.sp,
     )
-    PlayButton(onDismiss, label = "GOT IT", widthFraction = 1f, glyph = CartoonGlyph.Next, fontSize = 24.sp)
 }
 
 /** A small illustration for each tip, drawn from the same pieces the board uses. */

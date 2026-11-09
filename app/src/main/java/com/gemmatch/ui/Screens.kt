@@ -1,5 +1,7 @@
 package com.gemmatch.ui
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -80,6 +82,8 @@ fun MainMenu(
     onSound: (Boolean) -> Unit,
     onReduceMotion: (Boolean) -> Unit,
 ) {
+    var showHelp by remember { mutableStateOf(false) }
+    if (showHelp) com.gemmatch.game.ui.HowToPlayDialog(progress.reduceMotion) { showHelp = false }
     BackdropBox(reduceMotion = true, glowY = 0.3f, tint = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f)) {
         Column(
             Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 24.dp),
@@ -122,6 +126,8 @@ fun MainMenu(
                         else PlayButton(onPlay, widthFraction = 0.8f, fontSize = 26.sp)
                         Spacer(Modifier.height(16.dp))
                         GemButton("Select level", onLevelSelect, primary = false, icon = CartoonGlyph.Grid, compact = true)
+                        Spacer(Modifier.height(12.dp))
+                        GemButton("How to play", { showHelp = true }, primary = false, compact = true)
                         if (earned > 0) {
                             Spacer(Modifier.height(16.dp))
                             val painter = LocalGemPainter.current

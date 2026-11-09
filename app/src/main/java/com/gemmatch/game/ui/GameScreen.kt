@@ -1,5 +1,11 @@
 package com.gemmatch.game.ui
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -123,10 +129,10 @@ fun GameScreen(
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(GemColors.BackdropLight, GemColors.Backdrop))))
         }
         Column(
-            Modifier.fillMaxSize().systemBarsPadding().then(if (ui.dialog == GameDialog.Pause) Modifier.blur(8.dp) else Modifier),
+            Modifier.fillMaxSize().systemBarsPadding().then(if (ui.dialog != GameDialog.None) Modifier.blur(8.dp) else Modifier),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            TopBar(level, ui.movesLeft, onPause = vm::pause)
+            TopBar(level, ui.movesLeft, reduceMotion, onPause = vm::pause)
             GoalBar(level, ui)
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
                 val m = 2 * BoardRenderer.MARGIN_FRACTION
@@ -145,7 +151,7 @@ fun GameScreen(
                 )
             }
         }
-        if (ui.dialog == GameDialog.Pause) {
+        if (ui.dialog != GameDialog.None) {
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.radialGradient(0.4f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.55f)),
@@ -192,7 +198,8 @@ fun GameScreen(
 }
 
 @Composable
-private fun TopBar(level: Level, movesLeft: Int, onPause: () -> Unit) {
+private fun TopBar(level: Level, movesLeft: Int, reduceMotion: Boolean, onPause: () -> Unit) {
+    val low = movesLeft in 1..LOW_MOVES
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -205,12 +212,24 @@ private fun TopBar(level: Level, movesLeft: Int, onPause: () -> Unit) {
             PauseButton(onPause)
         }
         Spacer(Modifier.height(20.dp))
+        // running low: the number turns red and pulses, and the last move says so in words
+        val pulse = if (low && !reduceMotion) {
+            rememberInfiniteTransition(label = "lowMoves").animateFloat(
+                1f, 1.12f, infiniteRepeatable(tween(450, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "lowMovesPulse",
+            ).value
+        } else 1f
         Column(
-            Modifier.semantics { contentDescription = "$movesLeft moves left" },
+            Modifier.semantics { contentDescription = if (movesLeft == 1) "Last move" else "$movesLeft moves left" },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            CartoonText("$movesLeft", 52.sp)
-            Text("MOVES", fontSize = 16.sp, color = GemColors.TextDim, fontWeight = FontWeight.Bold)
+            CartoonText(
+                "$movesLeft", 52.sp, Modifier.graphicsLayer { scaleX = pulse; scaleY = pulse },
+                brush = if (low) LowMovesBrush else null,
+            )
+            Text(
+                if (movesLeft == 1) "LAST MOVE!" else "MOVES", fontSize = 16.sp,
+                color = if (low) GemColors.Danger else GemColors.TextDim, fontWeight = FontWeight.Bold,
+            )
         }
         Spacer(Modifier.height(8.dp))
     }
@@ -271,7 +290,7 @@ private fun GoalChip(goal: Goal, count: Int, pulseKey: Int, compact: Boolean = f
 }
 
 @Composable
-private fun GameDialogFrame(
+internal fun GameDialogFrame(
     onDismiss: (() -> Unit)?, reduceMotion: Boolean, hero: (@Composable () -> Unit)? = null, heroHeight: Dp = 96.dp,
     confetti: Boolean = false, content: @Composable () -> Unit,
 ) {
@@ -333,5 +352,8 @@ internal fun DialogCard(hero: (@Composable () -> Unit)?, heroHeight: Dp = 96.dp,
     }
 }
 
+/** Moves at or below this get the warning treatment. */
+private const val LOW_MOVES = 4
+private val LowMovesBrush = Brush.verticalGradient(listOf(Color(0xFFFF9AA8), Color(0xFFE0455E)))
 private val WellTop = Color(0xFF34509D)
 private val SPARKLE_SPOTS = listOf(Offset(0.08f, 0.14f), Offset(0.86f, 0.3f), Offset(0.14f, 0.76f), Offset(0.84f, 0.86f))
