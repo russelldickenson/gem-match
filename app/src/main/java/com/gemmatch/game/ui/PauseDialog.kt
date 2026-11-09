@@ -84,7 +84,7 @@ internal fun PauseContent(
             Text("Sound", color = GemColors.TextDim, fontSize = 12.sp)
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            SettingButton("Reduce motion", SettingIcon.Motion, reduceMotion, onReduceMotion)
+            SettingButton("Less motion", SettingIcon.Motion, reduceMotion, onReduceMotion)
             Text("Less motion", color = GemColors.TextDim, fontSize = 12.sp)
         }
     }

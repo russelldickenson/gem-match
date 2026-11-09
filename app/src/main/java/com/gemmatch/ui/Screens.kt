@@ -22,6 +22,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -37,7 +44,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -75,26 +85,51 @@ fun MainMenu(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
-                SettingButton("Sound", SettingIcon.Sound, progress.soundOn, onSound)
-                SettingButton("Reduce motion", SettingIcon.Motion, progress.reduceMotion, onReduceMotion)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    SettingButton("Sound", SettingIcon.Sound, progress.soundOn, onSound)
+                    Text("Sound", color = GemColors.TextDim, fontSize = 12.sp, maxLines = 2, textAlign = TextAlign.Center)
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    SettingButton("Less motion", SettingIcon.Motion, progress.reduceMotion, onReduceMotion)
+                    Text("Less motion", color = GemColors.TextDim, fontSize = 12.sp, maxLines = 2, textAlign = TextAlign.Center)
+                }
             }
-            Spacer(Modifier.weight(1f))
-            DialogCard(hero = { HeroGems(listOf(GemType.RUBY, GemType.SAPPHIRE, GemType.EMERALD), progress.reduceMotion) }) {
-                CartoonText("Gem Match", 40.sp)
+            // the title card and actions sit as one centred stack; it scrolls instead of clipping on short screens
+            val wide = LocalConfiguration.current.screenWidthDp >= 600
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Column(Modifier.widthIn(max = if (wide) 440.dp else 320.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    // bigger hero and a stacked two-line title so the name outranks every dialog title
+                    DialogCard(
+                        hero = { HeroGems(listOf(GemType.RUBY, GemType.SAPPHIRE, GemType.EMERALD), progress.reduceMotion, Modifier.size(280.dp, 128.dp)) },
+                        heroHeight = 128.dp,
+                    ) {
+                        // the title is art, not body text: cap font scaling so "Match" can't outgrow the card
+                        val d = LocalDensity.current
+                        CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale = minOf(d.fontScale, 1.15f))) {
+                            CartoonText("Gem\nMatch", 60.sp)
+                        }
+                    }
+                    Spacer(Modifier.height(32.dp))
+                    if (hasLevels) {
+                        PlayButton(onPlay, widthFraction = 0.8f, fontSize = 26.sp)
+                        Spacer(Modifier.height(16.dp))
+                        GemButton("Select level", onLevelSelect, primary = false, icon = CartoonGlyph.Grid, compact = true)
+                    } else {
+                        Text(
+                            "Couldn't load any levels. Try restarting the app.", Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            color = GemColors.Danger, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
+                        )
+                    }
+                    if (errors.isNotEmpty()) {
+                        Spacer(Modifier.height(16.dp))
+                        Text(errors.first() + if (errors.size > 1) " (+${errors.size - 1} more)" else "", color = GemColors.Danger, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    }
+                }
             }
-            Spacer(Modifier.height(32.dp))
-            if (hasLevels) {
-                PlayButton(onPlay, widthFraction = 0.58f, fontSize = 26.sp)
-                Spacer(Modifier.height(16.dp))
-                MenuPlate("Select level", CartoonGlyph.Grid, 26.dp, 48.dp, 0.4f, false, onLevelSelect)
-            } else {
-                Text("No levels could be loaded.", color = GemColors.Danger, style = MaterialTheme.typography.bodyLarge)
-            }
-            if (errors.isNotEmpty()) {
-                Spacer(Modifier.height(16.dp))
-                Text(errors.first() + if (errors.size > 1) " (+${errors.size - 1} more)" else "", color = GemColors.Danger, fontSize = 14.sp, textAlign = TextAlign.Center)
-            }
-            Spacer(Modifier.weight(1f))
         }
     }
 }
@@ -147,19 +182,5 @@ internal fun SettingButton(label: String, icon: SettingIcon, checked: Boolean, o
         contentAlignment = Alignment.Center,
     ) {
         SettingGlyph(icon, if (checked) white else GemColors.TextDim.copy(alpha = 0.7f), struck = !checked)
-    }
-}
-
-/** Quiet menu button holding a flat icon: a soft teal pill for the main action, a flat navy plate for the other. */
-@Composable
-private fun MenuPlate(label: String, glyph: CartoonGlyph, iconSize: androidx.compose.ui.unit.Dp, height: androidx.compose.ui.unit.Dp, width: Float, primary: Boolean, onClick: () -> Unit) {
-    val shape = Modifier.fillMaxWidth(width).height(height)
-    Box(
-        (if (primary) shape.softButton(GemColors.SoftTeal, GemColors.SoftTealBorder, corner = 22.dp) else shape.flatPlate(corner = 22.dp))
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) {
-        CartoonIcon(glyph, iconSize, flatColor = if (primary) androidx.compose.ui.graphics.Color.White else GemColors.FrameTop)
     }
 }
