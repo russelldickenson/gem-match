@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -54,7 +55,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -127,7 +127,7 @@ private fun LevelHeader(levels: List<Level>, progress: Progress, onBack: () -> U
                 Modifier
                     .cartoon(corner = 16.dp, border = 3.dp, shadow = 4.dp, top = zones[0].top, bottom = zones[0].bottom)
                     .padding(horizontal = 26.dp, vertical = 4.dp),
-            ) { CartoonText("Levels", 30.sp) }
+            ) { CartoonText("Levels", 32.sp) }
         }
         Row(
             Modifier
@@ -139,7 +139,7 @@ private fun LevelHeader(levels: List<Level>, progress: Progress, onBack: () -> U
         ) {
             val painter = LocalGemPainter.current
             Canvas(Modifier.size(22.dp)) { painter.drawStarShape(this, size.width / 2, size.height / 2, size.width / 2, GemColors.Star) }
-            Text("$earned/${levels.size * 3}", Modifier.padding(start = 6.dp), color = white, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+            Text("$earned/${levels.size * 3}", Modifier.padding(start = 6.dp), color = white, style = MaterialTheme.typography.titleSmall)
         }
     }
 }
@@ -191,7 +191,7 @@ private fun LevelRow(
                         .offset(y = (-10).dp)
                         .background(Color.White, RoundedCornerShape(10.dp))
                         .padding(horizontal = 12.dp, vertical = 2.dp),
-                ) { Text("PLAY", color = GemColors.FrameOutline, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold) }
+                ) { Text("PLAY", color = GemColors.FrameOutline, style = MaterialTheme.typography.labelSmall) }
             }
         }
     }
@@ -218,7 +218,7 @@ private fun ZoneBanner(zone: Int, from: Int, to: Int) {
     val zn = zoneNames.getOrNull(zone)
     val name = zn?.name ?: "Zone ${zone + 1}"
     val painter = LocalGemPainter.current
-    val shadow = TextStyle(shadow = Shadow(GemColors.FrameOutline, Offset(2f, 3f), 0f))
+    val shadow = Shadow(GemColors.FrameOutline, Offset(2f, 3f), 0f)
     Box(Modifier.fillMaxWidth().height(BANNER_H), contentAlignment = Alignment.Center) {
         Row(
             Modifier
@@ -231,10 +231,10 @@ private fun ZoneBanner(zone: Int, from: Int, to: Int) {
         ) {
             if (zn != null) Canvas(Modifier.size(32.dp)) { painter.drawGem(this, zn.gem, com.gemmatch.game.model.Special.NONE, size.width / 2, size.height / 2, size.width, 1f, 1f) }
             Text(
-                name, Modifier.weight(1f).padding(start = 8.dp), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold,
-                maxLines = 1, style = shadow,
+                name, Modifier.weight(1f).padding(start = 8.dp), color = Color.White, maxLines = 1,
+                style = MaterialTheme.typography.headlineSmall.copy(shadow = shadow),
             )
-            Text("$from–$to", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, style = shadow)
+            Text("$from–$to", color = Color.White, style = MaterialTheme.typography.labelSmall.copy(shadow = shadow))
         }
     }
 }
@@ -268,8 +268,9 @@ private fun LevelNode(id: Int, d: Dp, unlocked: Boolean, done: Boolean, isCurren
         ) {
             if (unlocked) {
                 Text(
-                    "$id", fontSize = if (isCurrent) 32.sp else 24.sp, fontWeight = FontWeight.ExtraBold, color = Color.White,
-                    style = TextStyle(shadow = Shadow(GemColors.FrameOutline, Offset(2f, 3f), 0f)),
+                    "$id", color = Color.White,
+                    style = (if (isCurrent) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.headlineMedium)
+                        .copy(shadow = Shadow(GemColors.FrameOutline, Offset(2f, 3f), 0f)),
                 )
             } else {
                 Padlock()

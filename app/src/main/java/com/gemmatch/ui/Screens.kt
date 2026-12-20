@@ -51,7 +51,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -92,11 +91,11 @@ fun MainMenu(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     SettingButton("Sound", SettingIcon.Sound, progress.soundOn, onSound)
-                    Text("Sound", color = GemColors.TextDim, fontSize = 14.sp, maxLines = 2, textAlign = TextAlign.Center)
+                    Text("Sound", style = MaterialTheme.typography.labelSmall, maxLines = 2, textAlign = TextAlign.Center)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     SettingButton("Less motion", SettingIcon.Motion, progress.reduceMotion, onReduceMotion)
-                    Text("Less motion", color = GemColors.TextDim, fontSize = 14.sp, maxLines = 2, textAlign = TextAlign.Center)
+                    Text("Less motion", style = MaterialTheme.typography.labelSmall, maxLines = 2, textAlign = TextAlign.Center)
                 }
             }
             // the title card and actions sit as one centred stack; it scrolls instead of clipping on short screens
@@ -123,7 +122,7 @@ fun MainMenu(
                         val earned = levels.sumOf { progress.starsFor(it.id) }
                         val nextId = levels[progress.nextUnfinished(levels)].id
                         if (earned > 0) PlayButton(onPlay, label = "PLAY · Level $nextId", widthFraction = 1f, fontSize = 22.sp)
-                        else PlayButton(onPlay, widthFraction = 0.8f, fontSize = 26.sp)
+                        else PlayButton(onPlay, widthFraction = 0.8f, fontSize = 24.sp)
                         Spacer(Modifier.height(16.dp))
                         GemButton("Select level", onLevelSelect, primary = false, icon = CartoonGlyph.Grid, compact = true)
                         Spacer(Modifier.height(12.dp))
@@ -137,7 +136,7 @@ fun MainMenu(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Canvas(Modifier.size(22.dp)) { painter.drawStarShape(this, size.width / 2, size.height / 2, size.width / 2, GemColors.Star) }
-                                Text("$earned/${levels.size * 3}", Modifier.padding(start = 6.dp), color = androidx.compose.ui.graphics.Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                                Text("$earned/${levels.size * 3}", Modifier.padding(start = 6.dp), color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.titleSmall)
                             }
                         }
                     } else {
@@ -148,7 +147,7 @@ fun MainMenu(
                     }
                     if (errors.isNotEmpty()) {
                         Spacer(Modifier.height(16.dp))
-                        Text(errors.first() + if (errors.size > 1) " (+${errors.size - 1} more)" else "", color = GemColors.Danger, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        Text(errors.first() + if (errors.size > 1) " (+${errors.size - 1} more)" else "", color = GemColors.Danger, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

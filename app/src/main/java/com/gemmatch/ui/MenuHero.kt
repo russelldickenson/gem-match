@@ -38,7 +38,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gemmatch.R
@@ -91,7 +90,7 @@ fun AnimatedLogo(reduceMotion: Boolean, modifier: Modifier = Modifier) {
 /** The loud call to action: big gold cartoon plate with a white label. */
 @Composable
 fun PlayButton(onClick: () -> Unit, modifier: Modifier = Modifier, label: String = "PLAY", widthFraction: Float = 0.72f,
-    glyph: CartoonGlyph = CartoonGlyph.Play, fontSize: androidx.compose.ui.unit.TextUnit = 32.sp,
+    glyph: CartoonGlyph = CartoonGlyph.Play, fontSize: androidx.compose.ui.unit.TextUnit = 24.sp,
 ) {
     Row(
         modifier
@@ -106,8 +105,11 @@ fun PlayButton(onClick: () -> Unit, modifier: Modifier = Modifier, label: String
         CartoonIcon(glyph, (fontSize.value * 1.1f).dp, flatColor = Color.White)
         Spacer(Modifier.width(12.dp))
         Text(
-            label, fontSize = fontSize, maxLines = 1, softWrap = false, fontWeight = FontWeight.ExtraBold, color = Color.White,
-            style = TextStyle(shadow = Shadow(GemColors.FrameOutline, Offset(2f, 4f), 0f)),
+            label, color = Color.White, maxLines = 1, softWrap = false,
+            style = androidx.compose.material3.MaterialTheme.typography.headlineMedium.copy(
+                fontSize = fontSize, lineHeight = fontSize * 1.05f,
+                shadow = Shadow(GemColors.FrameOutline, Offset(2f, 4f), 0f),
+            ),
         )
     }
 }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -30,7 +31,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gemmatch.ui.flatPlate
@@ -90,7 +90,7 @@ internal fun BoosterBar(art: GemArt, hammers: Int, shuffles: Int, hammerArmed: B
         if (hammerArmed) {
             Text(
                 "Tap a tile to smash it", Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = GemColors.Accent,
+                style = MaterialTheme.typography.titleSmall, color = GemColors.Accent,
             )
         }
         Row(
@@ -138,10 +138,10 @@ private fun BoosterButton(name: String, image: androidx.compose.ui.graphics.Imag
             Box(
                 Modifier.align(Alignment.TopEnd).padding(2.dp).size(26.dp).background(if (count > 0) GemColors.FrameBottom else GemColors.StarOff, CircleShape),
                 contentAlignment = Alignment.Center,
-            ) { Text("$count", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Color.White) }
+            ) { Text("$count", style = MaterialTheme.typography.titleSmall, color = Color.White) }
         }
         Text(
-            label, Modifier.padding(top = 2.dp), fontSize = 14.sp, fontWeight = FontWeight.Bold,
+            label, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.labelSmall,
             color = if (active) GemColors.Accent else if (usable) Color.White else GemColors.TextDim,
         )
     }

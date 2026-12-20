@@ -21,13 +21,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gemmatch.game.model.GemType
@@ -79,9 +79,9 @@ internal fun PauseContent(
     onResume: () -> Unit, onReplay: () -> Unit, onLevelSelect: () -> Unit,
 ) {
     val motion = !reduceMotion
-    CartoonText("Paused", 40.sp)
+    CartoonText("Paused", 36.sp)
     Text(
-        "Level ${level.id}  ·  ${ui.movesLeft} moves left", color = GemColors.TextDim, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+        "Level ${level.id}  ·  ${ui.movesLeft} moves left", style = MaterialTheme.typography.bodyMedium,
     )
     GoalBar(level, ui, compact = true)
     PlayButton(onResume, Modifier.entrance(120, motion), label = "RESUME", widthFraction = 1f)
@@ -97,7 +97,7 @@ internal fun PauseContent(
         Text(
             if (pending == Leave.Restart) "Restart and lose this attempt?" else "Leave and lose this attempt?",
             Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+            color = Color.White, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             GemButton("Cancel", { leaving = null }, Modifier.weight(1f), primary = false, compact = true)
@@ -111,11 +111,11 @@ internal fun PauseContent(
     Row(Modifier.entrance(300, motion), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             SettingButton("Sound", SettingIcon.Sound, soundOn, onSound)
-            Text("Sound", color = GemColors.TextDim, fontSize = 14.sp)
+            Text("Sound", style = MaterialTheme.typography.labelSmall)
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             SettingButton("Less motion", SettingIcon.Motion, reduceMotion, onReduceMotion)
-            Text("Less motion", color = GemColors.TextDim, fontSize = 14.sp)
+            Text("Less motion", style = MaterialTheme.typography.labelSmall)
         }
     }
 }
@@ -127,12 +127,12 @@ internal fun LostContent(level: Level, ui: GameUiState, reduceMotion: Boolean, o
     CartoonText("Out of moves", 36.sp)
     Text(
         (if (close) "So close!" else "Give it another go") + "  ·  Level ${level.id}",
-        color = GemColors.TextDim, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.bodyMedium,
     )
     GoalBar(level, ui, compact = true)
     PlayButton(
         onReplay, Modifier.entrance(150, motion), label = "TRY AGAIN", widthFraction = 1f,
-        glyph = CartoonGlyph.Replay, fontSize = 26.sp,
+        glyph = CartoonGlyph.Replay, fontSize = 24.sp,
     )
     GemButton(
         "Levels", onLevelSelect, Modifier.fillMaxWidth().entrance(250, motion), primary = false,

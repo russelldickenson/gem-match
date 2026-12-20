@@ -1,5 +1,6 @@
 package com.gemmatch.game.ui
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -11,7 +12,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.gemmatch.GemMatchApp
 import com.gemmatch.ui.CartoonGlyph
@@ -32,10 +32,10 @@ fun HowToPlayDialog(reduceMotion: Boolean, onDismiss: () -> Unit) {
         onDismiss = onDismiss, reduceMotion = reduceMotion,
         hero = { TipHero(tip, art) },
     ) {
-        CartoonText(tip.title, 34.sp)
+        CartoonText(tip.title, 32.sp)
         Text(
             "${page + 1} of ${tips.size}", Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            color = GemColors.TextDim, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.labelSmall,
         )
         TipText(tip)
         PlayButton(

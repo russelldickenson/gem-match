@@ -26,25 +26,60 @@ colors:
   cell-alt: "#2A2B56"
 typography:
   display:
-    fontFamily: "sans-serif"
-    fontSize: "48sp"
+    fontFamily: "Grandstander"
+    fontSize: "60sp"
+    lineHeight: "62sp"
+    fontWeight: 800
+  dialog-title:
+    fontFamily: "Grandstander"
+    fontSize: "36sp"
+    lineHeight: "40sp"
+    fontWeight: 800
+  screen-title:
+    fontFamily: "Grandstander"
+    fontSize: "32sp"
+    lineHeight: "36sp"
+    fontWeight: 800
+  numeral:
+    fontFamily: "Grandstander"
+    fontSize: "52sp"
+    lineHeight: "54sp"
+    fontWeight: 800
+  cta:
+    fontFamily: "Grandstander"
+    fontSize: "24sp"
+    lineHeight: "28sp"
+    fontWeight: 800
+  zone-name:
+    fontFamily: "Grandstander"
+    fontSize: "18sp"
+    lineHeight: "22sp"
     fontWeight: 800
   headline:
-    fontFamily: "sans-serif"
-    fontSize: "32sp"
+    fontFamily: "Baloo 2"
+    fontSize: "22sp"
+    lineHeight: "28sp"
     fontWeight: 700
   title:
-    fontFamily: "sans-serif"
-    fontSize: "22sp"
+    fontFamily: "Baloo 2"
+    fontSize: "20sp"
+    lineHeight: "26sp"
     fontWeight: 700
   body:
-    fontFamily: "sans-serif"
-    fontSize: "18sp"
+    fontFamily: "Baloo 2"
+    fontSize: "17sp"
+    lineHeight: "24sp"
     fontWeight: 500
+  meta:
+    fontFamily: "Baloo 2"
+    fontSize: "15sp"
+    lineHeight: "20sp"
+    fontWeight: 600
   label:
-    fontFamily: "sans-serif"
-    fontSize: "12sp"
-    fontWeight: 400
+    fontFamily: "Baloo 2"
+    fontSize: "14sp"
+    lineHeight: "18sp"
+    fontWeight: 600
 rounded:
   plate: "20dp"
   card: "32dp"
@@ -111,11 +146,19 @@ A saturated gold and orange frame on a cool indigo night, with mint as the actio
 
 ## Typography
 
-**Font:** the platform sans-serif at all times; character comes from weight and the cartoon text treatment, not a custom face.
+**Two faces, both SIL OFL, bundled as subset static TTFs in `res/font/`** (licences at the repo root: `Grandstander-OFL.txt`, `Baloo2-OFL.txt`):
 
-- **Title art (CartoonText):** ExtraBold, gold-to-orange vertical gradient fill, thick dark round-join outline, a second offset outline as shadow. Dialog titles 36 to 40sp; the welcome title is two lines at 60sp.
-- **Body:** Medium 18sp. **Labels and captions:** 12 to 15sp in Text Dim.
-- Title art is capped at 1.15x font scaling so it cannot outgrow its card; other text scales fully.
+- **Grandstander ExtraBold (800)** — display art only. Bouncy hand-cut caps used exclusively with the cartoon treatment (gradient fill, thick dark round-join outline, offset shadow) or flat white shadowed CTAs: `CartoonText` titles (hero 60sp, dialog titles 36sp, tip and screen titles 32sp), `PlayButton` labels (26sp menu, 24sp dialogs), numerals (moves counter 52sp, current level node 32sp, other nodes 24sp, zone banner name 18sp). Never below 18sp, never for body copy.
+- **Baloo 2** — all flat UI text. Chunky rounded face with a tall x-height that stays readable at 14–17sp on navy. Real weights only: Medium 500, SemiBold 600, Bold 700 (no synthetic bold).
+
+Role scale:
+- **Body** Medium 17sp / line 24sp — tip copy, dialog lines, errors at 14sp.
+- **Meta** SemiBold 15sp / line 20sp — "Level 2 · 20 moves left", zone range.
+- **Caption** SemiBold 14sp / line 18sp — Sound / Less motion, MOVES, booster names, "1 of 7".
+- **Labels** Bold 20sp (full GemButton) and Bold 15sp (compact), Bold 16sp scores and counters, Bold 22sp screen context and feedback.
+- **Title art (CartoonText):** Grandstander ExtraBold, gold-to-orange vertical gradient fill, thick outline and second offset outline as shadow. Welcome title is two lines at 60sp; title art is capped at 1.15x font scaling so it cannot outgrow its card; other text scales fully.
+
+Rules: every `Text` style comes from `GemTypography` (or `.copy()` of a role) so the face is always explicit — a bare `TextStyle(...)` drops `LocalTextStyle` and falls back to Roboto. Never request `FontWeight.ExtraBold` on Baloo 2; only 500–700 are bundled and 800 would synthesize a smear. Grandstander never carries flat body copy; Baloo 2 never carries the outlined art.
 
 ## Layout
 
@@ -148,6 +191,6 @@ Big, soft corners: 20dp plates, 28dp for the main call to action, 32dp dialog fr
 
 ### Don't
 - Don't use blurred or coloured-glow shadows.
-- Don't introduce a new font family or a bright light-mode surface; the game has one calm dark look.
+- Don't introduce a third font family or a bright light-mode surface; the game pairs Grandstander ExtraBold with Baloo 2 and has one calm dark look.
 - Don't stack more than one gold frame on a screen.
 - Don't rely on colour or icon alone to carry a meaning.

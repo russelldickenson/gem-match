@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,7 +24,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gemmatch.game.model.Level
@@ -114,13 +114,13 @@ internal fun WinContent(
     val motion = !reduceMotion
     val praise = when (won.stars) { 3 -> "Perfect!"; 2 -> "Great job!"; else -> "Nice!" }
     CartoonText("Level complete", 36.sp)
-    Text("$praise  ·  Level ${level.id}", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-    Text(zoneLine(level.id, won.hasNext), color = GemColors.TextDim, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+    Text("$praise  ·  Level ${level.id}", color = Color.White, style = MaterialTheme.typography.titleSmall)
+    Text(zoneLine(level.id, won.hasNext), style = MaterialTheme.typography.bodyMedium)
     won.reward?.let {
         Text(
             if (it.intro) "Boosters unlocked! +${it.hammers} Hammer, +${it.shuffles} Shuffle"
             else "+1 ${if (it.hammers > 0) "Hammer" else "Shuffle"} booster earned",
-            color = GemColors.Accent, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold,
+            color = GemColors.Accent, style = MaterialTheme.typography.bodyMedium,
         )
     }
     if (won.hasNext) {

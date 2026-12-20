@@ -59,7 +59,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.style.TextAlign
@@ -227,8 +226,8 @@ private fun TopBar(level: Level, movesLeft: Int, reduceMotion: Boolean, onPause:
                 brush = if (low) LowMovesBrush else null,
             )
             Text(
-                if (movesLeft == 1) "LAST MOVE!" else "MOVES", fontSize = 16.sp,
-                color = if (low) GemColors.Danger else GemColors.TextDim, fontWeight = FontWeight.Bold,
+                if (movesLeft == 1) "LAST MOVE!" else "MOVES",
+                style = MaterialTheme.typography.labelSmall, color = if (low) GemColors.Danger else GemColors.TextDim,
             )
         }
         Spacer(Modifier.height(8.dp))
@@ -283,7 +282,8 @@ private fun GoalChip(goal: Goal, count: Int, pulseKey: Int, compact: Boolean = f
         Text(
             if (compact) "$count/${goal.count}" else "$count / ${goal.count}",
             Modifier.padding(horizontal = if (compact) 6.dp else 8.dp),
-            fontSize = if (compact) 16.sp else 20.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1, softWrap = false,
+            style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+            color = Color.White, maxLines = 1, softWrap = false,
         )
         if (done) CheckMark()
     }

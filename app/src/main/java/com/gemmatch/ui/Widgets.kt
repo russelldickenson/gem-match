@@ -85,11 +85,8 @@ fun GemButton(
             }
             Text(
                 text, color = Color.White,
-                style = androidx.compose.material3.MaterialTheme.typography.labelLarge.copy(
-                    fontSize = if (compact) 15.sp else 20.sp,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
-                    shadow = androidx.compose.ui.graphics.Shadow(GemColors.FrameOutline, Offset(2f, 3f), 0f),
-                ),
+                style = (if (compact) androidx.compose.material3.MaterialTheme.typography.labelMedium else androidx.compose.material3.MaterialTheme.typography.labelLarge)
+                    .copy(shadow = androidx.compose.ui.graphics.Shadow(GemColors.FrameOutline, Offset(2f, 3f), 0f)),
                 textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
             )
         }
@@ -229,12 +226,15 @@ fun CartoonText(
     text: String, fontSize: androidx.compose.ui.unit.TextUnit, modifier: Modifier = Modifier,
     brush: androidx.compose.ui.graphics.Brush? = null,
 ) {
-    val base = androidx.compose.ui.text.TextStyle(fontSize = fontSize, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, textAlign = TextAlign.Center)
+    // Start from the display role so the face is Grandstander ExtraBold; line height follows the size.
+    val base = androidx.compose.material3.MaterialTheme.typography.displayLarge.copy(
+        fontSize = fontSize, lineHeight = fontSize * 1.05f, textAlign = TextAlign.Center,
+    )
     val outline = Stroke(width = fontSize.value * 0.3f, join = androidx.compose.ui.graphics.StrokeJoin.Round)
     Box(modifier, contentAlignment = Alignment.Center) {
         Text(text, Modifier.offset(y = (fontSize.value * 0.06f).dp).clearAndSetSemantics {}, style = base.copy(color = GemColors.FrameShadow, drawStyle = outline))
         Text(text, Modifier.clearAndSetSemantics {}, style = base.copy(color = GemColors.FrameOutline, drawStyle = outline))
-        Text(text, style = base.copy(brush = brush ?: cartoonTextBrush))
+        Text(text, style = base.copy(brush = brush ?: cartoonTextBrush).copy(color = Color.Unspecified))
     }
 }
 

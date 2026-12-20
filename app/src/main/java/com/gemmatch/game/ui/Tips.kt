@@ -2,13 +2,13 @@ package com.gemmatch.game.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -36,7 +36,7 @@ enum class Tip(val id: String, val title: String, val text: String) {
 
 @Composable
 internal fun TipContent(tip: Tip, onDismiss: () -> Unit) {
-    CartoonText(tip.title, 34.sp)
+    CartoonText(tip.title, 32.sp)
     TipText(tip)
     PlayButton(onDismiss, label = "GOT IT", widthFraction = 1f, glyph = CartoonGlyph.Next, fontSize = 24.sp)
 }
@@ -44,7 +44,7 @@ internal fun TipContent(tip: Tip, onDismiss: () -> Unit) {
 @Composable
 internal fun TipText(tip: Tip) {
     Text(
-        tip.text, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, lineHeight = 23.sp,
+        tip.text, color = Color.White, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
     )
 }
 
