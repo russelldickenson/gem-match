@@ -123,9 +123,9 @@ fun MainMenu(
                         val nextId = levels[progress.nextUnfinished(levels)].id
                         PlayButton(onPlay, label = if (earned > 0) "PLAY · Level $nextId" else "PLAY")
                         Spacer(Modifier.height(16.dp))
-                        GemButton("Select level", onLevelSelect, CartoonGlyph.Grid, Modifier.fillMaxWidth(), primary = false)
+                        GemButton("Select level", onLevelSelect, CartoonGlyph.Grid, Modifier.fillMaxWidth(), primary = false, prominent = true)
                         Spacer(Modifier.height(12.dp))
-                        GemButton("How to play", { showHelp = true }, CartoonGlyph.Help, Modifier.fillMaxWidth(), primary = false)
+                        GemButton("How to play", { showHelp = true }, CartoonGlyph.Help, Modifier.fillMaxWidth(), primary = false, prominent = true)
                         if (earned > 0) {
                             Spacer(Modifier.height(16.dp))
                             val painter = LocalGemPainter.current

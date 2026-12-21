@@ -155,7 +155,7 @@ Role scale:
 - **Body** Medium 17sp / line 24sp — tip copy, dialog lines, errors at 14sp.
 - **Meta** SemiBold 15sp / line 20sp — "Level 2 · 20 moves left", zone range.
 - **Caption** SemiBold 14sp / line 18sp — Sound / Less motion, MOVES, booster names, "1 of 7".
-- **Labels** Bold 15sp (GemButton), Bold 16sp scores and counters, Bold 22sp screen context and feedback.
+- **Labels** Bold 20sp (prominent full-width menu GemButtons), Bold 15sp (paired and dialog GemButtons), Bold 16sp scores and counters, Bold 22sp screen context and feedback.
 - **Title art (CartoonText):** Grandstander ExtraBold, gold-to-orange vertical gradient fill, thick outline and second offset outline as shadow. Welcome title is two lines at 60sp; title art is capped at 1.15x font scaling so it cannot outgrow its card; other text scales fully.
 
 Rules: every `Text` style comes from `GemTypography` (or `.copy()` of a role) so the face is always explicit — a bare `TextStyle(...)` drops `LocalTextStyle` and falls back to Roboto. Never request `FontWeight.ExtraBold` on Baloo 2; only 500–700 are bundled and 800 would synthesize a smear. Grandstander never carries flat body copy; Baloo 2 never carries the outlined art.
@@ -175,7 +175,7 @@ Big, soft corners: 20dp plates, 28dp for the main call to action, 32dp dialog fr
 ## Components
 
 - **Play button:** full-width gold plate, 76dp tall, white ExtraBold 24sp label with a dark offset text shadow and a leading glyph. The only primary call to action.
-- **GemButton:** mint (primary) or blue (secondary) cartoon plate, 56dp tall minimum, leading glyph plus 15sp label. One size everywhere: stacked actions span the full card width, paired actions split a row evenly.
+- **GemButton:** mint (primary) or blue (secondary) cartoon plate, 56dp tall minimum, leading glyph. Prominent full-width menu actions use a 20sp label; paired and dialog actions use 15sp.
 - **Button glyphs:** every PlayButton and GemButton carries a leading glyph from `CartoonGlyph` (26dp on the gold CTA, 18dp on GemButtons) — Play, Next, Back, Grid, Replay, Cancel, Help. All render through `CartoonIcon` as a white silhouette with the same hard navy `FrameOutline` offset shadow as the label text.
 - **Dialog card:** gold cartoon frame, 10dp padding, navy gradient well with a faint top sheen. Springs in with a slight overshoot (instant when motion is reduced).
 - **Zone banner (level map):** every 10 levels a named cartoon plate (e.g. Ruby Meadow) with the zone's gem on the left and the level range on the right. Zone plates cycle violet `#8B6CF0`, teal `#2DD4BF`, pink `#F2689A` (gradients down to `#5B3FC4`, `#0F8F82`, `#B92B5E`); the backdrop tint follows the zone.

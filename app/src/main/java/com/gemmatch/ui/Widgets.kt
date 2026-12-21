@@ -47,8 +47,8 @@ import kotlinx.coroutines.delay
 val LocalGemPainter = compositionLocalOf<GemPainter> { error("GemPainter not provided") }
 
 /**
- * Cartoon button for support actions. One size everywhere: 56dp tall, leading glyph plus 15sp label.
- * Stacked actions span the full card width; paired actions split a row evenly with weight(1f).
+ * Cartoon button for support actions. One height everywhere: 56dp tall, leading glyph plus label.
+ * Prominent, stacked actions use the larger label role; paired actions split a row evenly with weight(1f).
  * It sinks slightly when pressed, and with [sheen] a soft diagonal light crosses the plate.
  */
 @Composable
@@ -60,6 +60,7 @@ fun GemButton(
     primary: Boolean = true,
     description: String = text,
     sheen: Boolean = false,
+    prominent: Boolean = false,
 ) {
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -84,7 +85,8 @@ fun GemButton(
             androidx.compose.foundation.layout.Spacer(Modifier.size(6.dp))
             Text(
                 text, color = Color.White,
-                style = androidx.compose.material3.MaterialTheme.typography.labelMedium
+                style = (if (prominent) androidx.compose.material3.MaterialTheme.typography.labelLarge
+                    else androidx.compose.material3.MaterialTheme.typography.labelMedium)
                     .copy(shadow = androidx.compose.ui.graphics.Shadow(GemColors.FrameOutline, Offset(2f, 3f), 0f)),
                 textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
             )
