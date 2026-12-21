@@ -110,11 +110,11 @@ func union(fs ...sdf) sdf {
 }
 
 type layer struct {
-	shape    sdf
-	top, bot col
-	y0, y1   float64 // gradient range
-	outline  col
-	band     bool // draw a darker band across the shape's axis (hammer head rings)
+	shape     sdf
+	top, bot  col
+	y0, y1    float64 // gradient range
+	outline   col
+	noOutline bool // inlaid panel without its own navy outline
 }
 
 func star(q, c v2, r float64) float64 {
@@ -141,7 +141,9 @@ func render(layers []layer, sparkle v2, sparkR float64) *image.NRGBA {
 					d.over(hex(0x0a1030), 0.38*math.Max(0, math.Min(1, 1-sh/14)))
 					for _, l := range layers {
 						sd := l.shape(q)
-						d.over(l.outline, cover(sd-ow))
+						if !l.noOutline {
+							d.over(l.outline, cover(sd-ow))
+						}
 						t := (q.y - l.y0) / (l.y1 - l.y0)
 						fill := mix(l.top, l.bot, math.Pow(math.Max(0, math.Min(1, t)), 1.2))
 						d.over(fill, cover(sd))
@@ -185,37 +187,53 @@ func bezier(a, c1, c2, b v2) []v2 {
 }
 
 func hammer() *image.NRGBA {
-	ang := -40 * math.Pi / 180 // head up-left, handle down-right
+	ang := -38 * math.Pi / 180 // head up-left, handle down-right
 	c := v2{128, 132}
 	// local frame: handle along +y from the head. rotate the box centres into place.
 	rot := func(x, y float64) v2 {
 		s, co := math.Sin(ang), math.Cos(ang)
 		return v2{c.x + x*co - y*s, c.y + x*s + y*co}
 	}
+	tealTop, tealBot := hex(0x5be6c8), hex(0x2db596)
+	goldTop, goldBot := hex(0xffe27a), hex(0xff9a24)
+	navy := hex(0x0d1b3e)
 	handle := layer{
-		shape: box(rot(0, 42), v2{16, 78}, 10, ang),
-		top:   hex(0xffca4a), bot: hex(0xff8a1f), y0: 90, y1: 232, outline: hex(0x0d1b3e),
+		shape: box(rot(0, 46), v2{17, 80}, 12, ang),
+		top:   tealTop, bot: tealBot, y0: 90, y1: 232, outline: navy,
 	}
+	grip := layer{
+		shape: box(rot(0, 104), v2{17, 14}, 7, ang),
+		top:   hex(0x9ffbe6), bot: tealBot, y0: 190, y1: 226, outline: navy,
+	}
+	// chunky double-ended mallet head: round centre with flared end caps
 	head := layer{
-		shape: box(rot(0, -52), v2{74, 40}, 16, ang),
-		top:   hex(0xd9e6fb), bot: hex(0x6f8bc0), y0: 20, y1: 130, outline: hex(0x0d1b3e),
+		shape: union(
+			box(rot(0, -44), v2{64, 34}, 18, ang),
+			box(rot(-60, -44), v2{16, 44}, 14, ang),
+			box(rot(60, -44), v2{16, 44}, 14, ang),
+		),
+		top: goldTop, bot: goldBot, y0: 30, y1: 150, outline: navy,
 	}
-	return render([]layer{handle, head}, v2{84, 62}, 17)
+	face := layer{
+		shape: box(rot(0, -44), v2{42, 15}, 10, ang),
+		top:   hex(0xfff4c2), bot: hex(0xffd45a), y0: 58, y1: 124, noOutline: true,
+	}
+	return render([]layer{handle, grip, head, face}, v2{82, 58}, 18)
 }
 
 func shuffle() *image.NRGBA {
 	gold := func(s sdf) layer {
-		return layer{shape: s, top: hex(0xffca4a), bot: hex(0xff8a1f), y0: 60, y1: 200, outline: hex(0x0d1b3e)}
+		return layer{shape: s, top: hex(0xffca4a), bot: hex(0xff8a1f), y0: 46, y1: 210, outline: hex(0x0d1b3e)}
 	}
 	teal := func(s sdf) layer {
-		return layer{shape: s, top: hex(0x5be6c8), bot: hex(0x2db596), y0: 60, y1: 200, outline: hex(0x0d1b3e)}
+		return layer{shape: s, top: hex(0x5be6c8), bot: hex(0x2db596), y0: 46, y1: 210, outline: hex(0x0d1b3e)}
 	}
 	// gold arrow: bottom-left to top-right; teal arrow: top-left to bottom-right (drawn on top)
-	pA := bezier(v2{36, 184}, v2{110, 184}, v2{140, 74}, v2{184, 74})
-	pB := bezier(v2{36, 72}, v2{110, 72}, v2{140, 182}, v2{184, 182})
-	a := union(stroke(pA, 28), triangle(v2{178, 40}, v2{232, 74}, v2{178, 108}, 6))
-	b := union(stroke(pB, 28), triangle(v2{178, 148}, v2{232, 182}, v2{178, 216}, 6))
-	return render([]layer{gold(a), teal(b)}, v2{66, 58}, 16)
+	pA := bezier(v2{42, 186}, v2{114, 186}, v2{142, 70}, v2{178, 70})
+	pB := bezier(v2{42, 70}, v2{114, 70}, v2{142, 186}, v2{178, 186})
+	a := union(stroke(pA, 40), triangle(v2{170, 34}, v2{232, 70}, v2{170, 106}, 10))
+	b := union(stroke(pB, 40), triangle(v2{170, 150}, v2{232, 186}, v2{170, 222}, 10))
+	return render([]layer{gold(a), teal(b)}, v2{62, 52}, 17)
 }
 
 func save(path string, img image.Image) {
