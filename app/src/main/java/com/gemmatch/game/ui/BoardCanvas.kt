@@ -11,6 +11,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -50,10 +51,14 @@ fun BoardCanvas(
     val widthDp = with(density) { (cols * cellPx + 2 * marginPx).toDp() }
     val heightDp = with(density) { (rows * cellPx + 2 * marginPx + cellPx * BoardRenderer.SHADOW_FRACTION).toDp() }
 
-    val pulseTransition = rememberInfiniteTransition(label = "hint")
-    val pulse = pulseTransition.animateFloat(
-        0f, 1f, infiniteRepeatable(tween(700, easing = LinearEasing), RepeatMode.Reverse), label = "hintPulse",
-    )
+    // The hint pulse only runs while a hint is shown; otherwise the board stays still and never redraws.
+    val hintPulse: State<Float>? = if (animator.hint != null) {
+        rememberInfiniteTransition(label = "hint").animateFloat(
+            0f, 1f, infiniteRepeatable(tween(700, easing = LinearEasing), RepeatMode.Reverse), label = "hintPulse",
+        )
+    } else {
+        null
+    }
 
     val enabled by rememberUpdatedState(inputEnabled)
     val swap by rememberUpdatedState(onSwap)
@@ -105,7 +110,7 @@ fun BoardCanvas(
     ) {
         renderer.draw(
             this, cellPx, animator.base, animator.step, animator.progress.value,
-            animator.hint, pulse.value, animator.selected, animator.sparklesOn,
+            animator.hint, hintPulse?.value ?: 0f, animator.selected, animator.sparklesOn,
         )
     }
 }
