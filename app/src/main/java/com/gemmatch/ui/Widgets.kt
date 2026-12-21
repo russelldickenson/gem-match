@@ -1,10 +1,14 @@
 package com.gemmatch.ui
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -12,7 +16,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
@@ -27,11 +35,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -46,10 +58,91 @@ import kotlinx.coroutines.delay
 
 val LocalGemPainter = compositionLocalOf<GemPainter> { error("GemPainter not provided") }
 
+/** Palette for an arcade key: gradient face, darker extruded side wall, outline and label/icon tint. */
+internal class KeyPalette(
+    val top: Color, val bottom: Color, val wall: Color, val label: Color, val outline: Color,
+)
+
+internal val GoldKey = KeyPalette(
+    top = Color(0xFFFFD45C), bottom = Color(0xFFFF9A2A), wall = Color(0xFFC96912),
+    label = GemColors.FrameOutline, outline = GemColors.FrameOutline,
+)
+internal val MintKey = KeyPalette(
+    top = GemColors.BtnTop, bottom = GemColors.BtnBottom, wall = Color(0xFF1A8A72),
+    label = GemColors.FrameOutline, outline = GemColors.FrameOutline,
+)
+internal val NavyKey = KeyPalette(
+    top = Color(0xFF2A467E), bottom = Color(0xFF1B2F5E), wall = Color(0xFF121F3F),
+    label = Color.White, outline = GemColors.FrameOutline,
+)
+internal val ActiveNavyKey = KeyPalette(
+    top = Color(0xFF2A467E), bottom = Color(0xFF1B2F5E), wall = Color(0xFF121F3F),
+    label = Color.White, outline = GemColors.Accent,
+)
+
 /**
- * Cartoon button for support actions. One height everywhere: 56dp tall, leading glyph plus label.
- * Prominent, stacked actions use the larger label role; paired actions split a row evenly with weight(1f).
- * It sinks slightly when pressed, and with [sheen] a soft diagonal light crosses the plate.
+ * Draws a chunky arcade key: a gradient face over a darker extruded side wall inside a 2dp outline,
+ * with a hard-edged diagonal sheen. [press] returns 0..1 and sinks the face onto the wall.
+ */
+internal fun Modifier.arcadeKey(
+    colors: KeyPalette, wall: Dp, press: () -> Float, corner: Dp = 16.dp, sheen: Boolean = false,
+): Modifier = this.drawBehind {
+    val w = size.width
+    val h = size.height
+    val wallPx = wall.toPx()
+    val faceH = h - wallPx
+    val p = press().coerceIn(0f, 1f)
+    val wallNow = wallPx + (2.dp.toPx() - wallPx) * p
+    val faceTop = wallPx - wallNow
+    val r = CornerRadius(corner.toPx())
+    // extruded body behind the face
+    drawRoundRect(colors.wall, Offset(0f, faceTop), androidx.compose.ui.geometry.Size(w, h - faceTop), r)
+    // face
+    drawRoundRect(
+        Brush.verticalGradient(listOf(colors.top, colors.bottom), startY = faceTop, endY = faceTop + faceH),
+        Offset(0f, faceTop), androidx.compose.ui.geometry.Size(w, faceH), r,
+    )
+    // hard-edged diagonal sheen across the left third, clipped to the face
+    val facePath = Path().apply { addRoundRect(RoundRect(Rect(0f, faceTop, w, faceTop + faceH), r)) }
+    clipPath(facePath) {
+        val band = Path().apply {
+            moveTo(-w * 0.04f, faceTop); lineTo(w * 0.26f, faceTop)
+            lineTo(w * 0.10f, faceTop + faceH); lineTo(-w * 0.04f, faceTop + faceH); close()
+        }
+        val alpha = if (sheen) 0.30f else if (colors.label == Color.White) 0.08f else 0.20f
+        drawPath(band, Color.White.copy(alpha = alpha))
+    }
+    // top edge highlight
+    drawRoundRect(
+        Color.White.copy(alpha = 0.25f), Offset(10.dp.toPx(), faceTop + 3.dp.toPx()),
+        androidx.compose.ui.geometry.Size(w - 20.dp.toPx(), 2.dp.toPx()), CornerRadius(1.dp.toPx()),
+    )
+    // key outline
+    drawRoundRect(colors.outline, Offset.Zero, androidx.compose.ui.geometry.Size(w, h), r, style = Stroke(2.dp.toPx()))
+}
+
+/** Moves a key's content down with the face while pressed, matching [arcadeKey]'s sinking face. */
+internal fun Modifier.keyPressOffset(press: () -> Float, wall: Dp): Modifier = this.graphicsLayer {
+    translationY = press().coerceIn(0f, 1f) * (wall.toPx() - 2.dp.toPx())
+}
+
+/** Small flat chevron cue on navigational keys. */
+@Composable
+internal fun KeyChevron(tint: Color, size: Dp, modifier: Modifier = Modifier) {
+    Canvas(modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val p = Path().apply {
+            moveTo(w * 0.34f, h * 0.18f); lineTo(w * 0.68f, h * 0.5f); lineTo(w * 0.34f, h * 0.82f)
+        }
+        drawPath(p, tint, style = Stroke(w * 0.16f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+/**
+ * Arcade-key button for support actions. One height everywhere: 56dp total (51dp face + 5dp wall),
+ * flat leading glyph plus label. Prominent, stacked actions use the larger label role; paired actions
+ * split a row evenly with weight(1f). The face sinks onto the wall when pressed.
  */
 @Composable
 fun GemButton(
@@ -61,57 +154,38 @@ fun GemButton(
     description: String = text,
     sheen: Boolean = false,
     prominent: Boolean = false,
+    chevron: Boolean = false,
 ) {
-    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val press by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.96f else 1f, label = "press")
-    val iconSize = if (prominent) 40.dp else 24.dp
-    val gap = if (prominent) 8.dp else 6.dp
+    val press = animateFloatAsState(if (pressed) 1f else 0f, tween(70), label = "keyPress")
+    val colors = if (primary) MintKey else NavyKey
+    val wall = 5.dp
     val hpad = if (prominent) 12.dp else 10.dp
-    val vpad = if (prominent) 8.dp else 12.dp
-    Box(
+    Row(
         modifier = modifier
-            .graphicsLayer { scaleX = press; scaleY = press }
-            .defaultMinSize(minHeight = 56.dp, minWidth = 56.dp)
-            .cartoon(
-                corner = 20.dp, border = 3.dp, shadow = 4.dp,
-                top = if (primary) GemColors.BtnTop else GemColors.BtnAltTop,
-                bottom = if (primary) GemColors.BtnBottom else GemColors.BtnAltBottom,
-            )
-            .then(if (sheen) Modifier.drawBehind { drawSheen() } else Modifier)
+            .height(56.dp)
+            .arcadeKey(colors, wall, { press.value }, sheen = sheen)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description }
-            .padding(horizontal = hpad, vertical = vpad),
-        contentAlignment = Alignment.Center,
+            .keyPressOffset({ press.value }, wall)
+            .padding(start = hpad, end = hpad, bottom = wall),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            CartoonIcon(icon, iconSize)
-            androidx.compose.foundation.layout.Spacer(Modifier.size(gap))
-            Text(
-                text, color = Color.White,
-                style = (if (prominent) androidx.compose.material3.MaterialTheme.typography.labelLarge
-                    else androidx.compose.material3.MaterialTheme.typography.labelMedium)
-                    .copy(shadow = androidx.compose.ui.graphics.Shadow(GemColors.FrameOutline, Offset(2f, 3f), 0f)),
-                textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
-            )
+        CartoonIcon(icon, if (prominent) 24.dp else 20.dp, tint = colors.label)
+        androidx.compose.foundation.layout.Spacer(Modifier.size(if (prominent) 8.dp else 6.dp))
+        Text(
+            text, color = colors.label,
+            style = if (prominent) androidx.compose.material3.MaterialTheme.typography.labelLarge
+            else androidx.compose.material3.MaterialTheme.typography.labelMedium,
+            textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
+        )
+        if (chevron) {
+            androidx.compose.foundation.layout.Spacer(Modifier.size(6.dp))
+            KeyChevron(colors.label, if (prominent) 18.dp else 16.dp)
         }
     }
-}
-
-/** A soft diagonal band of light across the left of the plate, inside its border. */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSheen() {
-    val inset = 3.dp.toPx()
-    val w = size.width
-    val h = size.height
-    drawRoundRect(
-        brush = androidx.compose.ui.graphics.Brush.linearGradient(
-            0f to Color.Transparent, 0.35f to Color.White.copy(alpha = 0.22f), 0.7f to Color.Transparent,
-            start = Offset(0f, h), end = Offset(w * 0.75f, 0f),
-        ),
-        topLeft = Offset(inset, inset),
-        size = androidx.compose.ui.geometry.Size(w - 2 * inset, h - 2 * inset),
-        cornerRadius = androidx.compose.ui.geometry.CornerRadius(17.dp.toPx()),
-    )
 }
 
 /** Fades and slides a control up into place after [delayMs]; does nothing when [enabled] is false. */
@@ -341,74 +415,41 @@ private val replayHead = roundedPolygon(
 )
 
 /**
- * A glyph in the cartoon style used on every button: a glossy white face, dark outline,
- * extruded navy depth and hard offset shadow.
+ * A flat glyph drawn in a single [tint], sized to sit on an arcade key over solid faces and
+ * dark navy keys alike. Strokes stay rounded so it keeps the chunky cartoon feel.
  */
 @Composable
-fun CartoonIcon(glyph: CartoonGlyph, size: Dp, modifier: Modifier = Modifier) {
+fun CartoonIcon(glyph: CartoonGlyph, size: Dp, modifier: Modifier = Modifier, tint: Color = Color.White) {
     Canvas(modifier.size(size)) {
-        val r = this.size.minDimension / 2f * 0.86f
         val cx = this.size.width / 2f
         val cy = this.size.height / 2f
-        val unit = this.size.minDimension / 18f
-        val faceBrush = androidx.compose.ui.graphics.Brush.verticalGradient(
-            colors = listOf(Color.White, GemColors.OffWhiteBottom),
-            startY = -1f, endY = 1f,
-        )
-
-        fun layer(color: Color = Color.Unspecified, brush: androidx.compose.ui.graphics.Brush? = null,
-            dx: Float = 0f, dy: Float = 0f, scaleMul: Float = 1f) {
-            if (glyph == CartoonGlyph.Help || glyph == CartoonGlyph.Replay) {
-                withTransform({
-                    translate(cx + dx, cy + dy)
-                    scale(r * scaleMul, r * scaleMul, pivot = Offset.Zero)
-                }) {
-                    val style = Stroke(
-                        width = if (glyph == CartoonGlyph.Help) 0.32f else 0.30f,
-                        cap = androidx.compose.ui.graphics.StrokeCap.Round,
-                        join = androidx.compose.ui.graphics.StrokeJoin.Round,
-                    )
-                    fun strokeOrFill(path: androidx.compose.ui.graphics.Path, style: androidx.compose.ui.graphics.drawscope.DrawStyle? = null) {
-                        val drawStyle = style ?: androidx.compose.ui.graphics.drawscope.Fill
-                        if (brush != null) drawPath(path, brush, style = drawStyle)
-                        else drawPath(path, color, style = drawStyle)
-                    }
-                    if (glyph == CartoonGlyph.Help) {
-                        strokeOrFill(helpHook, style)
-                        if (brush != null) drawCircle(brush, radius = 0.19f, center = Offset(0f, 0.80f))
-                        else drawCircle(color, radius = 0.19f, center = Offset(0f, 0.80f))
-                    } else {
-                        if (brush != null) {
-                            drawArc(brush, -45f, 300f, false, Offset(-0.62f, -0.62f), androidx.compose.ui.geometry.Size(1.24f, 1.24f), style = style)
-                        } else {
-                            drawArc(color, -45f, 300f, false, Offset(-0.62f, -0.62f), androidx.compose.ui.geometry.Size(1.24f, 1.24f), style = style)
-                        }
-                        strokeOrFill(replayHead)
-                    }
-                }
-            } else {
-                withTransform({
-                    translate(cx + dx, cy + dy)
-                    val k = r * scaleMul / 128f
-                    scale(k, k, pivot = Offset.Zero)
-                    translate(-128f, -128f)
-                }) {
-                    val path = glyphPaths.getValue(glyph)
-                    if (brush != null) drawPath(path, brush) else drawPath(path, color)
+        val r = this.size.minDimension / 2f * 0.86f
+        if (glyph == CartoonGlyph.Help || glyph == CartoonGlyph.Replay) {
+            withTransform({
+                translate(cx, cy)
+                scale(r, r, pivot = Offset.Zero)
+            }) {
+                val style = Stroke(
+                    width = if (glyph == CartoonGlyph.Help) 0.28f else 0.26f,
+                    cap = StrokeCap.Round, join = StrokeJoin.Round,
+                )
+                if (glyph == CartoonGlyph.Help) {
+                    drawPath(helpHook, tint, style = style)
+                    drawCircle(tint, radius = 0.19f, center = Offset(0f, 0.80f))
+                } else {
+                    drawArc(tint, -45f, 300f, false, Offset(-0.62f, -0.62f), androidx.compose.ui.geometry.Size(1.24f, 1.24f), style = style)
+                    drawPath(replayHead, tint)
+                    drawPath(replayHead, tint, style = Stroke(0.06f, join = StrokeJoin.Round))
                 }
             }
+        } else {
+            val k = this.size.minDimension * 0.86f / 256f
+            withTransform({
+                translate(cx, cy)
+                scale(k, k, pivot = Offset.Zero)
+                translate(-128f, -128f)
+            }) { drawPath(glyphPaths.getValue(glyph), tint) }
         }
-
-        // Hard drop shadow, then extruded depth below the face.
-        layer(GemColors.FrameOutline, dx = unit * 0.55f, dy = unit * 0.80f, scaleMul = 1.11f)
-        val depth = r * 0.18f
-        val steps = maxOf(2, kotlin.math.ceil(depth / (unit * 0.45f)).toInt())
-        for (i in steps downTo 1) {
-            layer(GemColors.FrameShadow, dy = depth * i / steps, scaleMul = 1.11f)
-        }
-        // Dark outline around the face, then the glossy ivory face.
-        layer(GemColors.FrameOutline, scaleMul = 1.12f)
-        layer(brush = faceBrush)
     }
 }
 

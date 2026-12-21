@@ -41,7 +41,7 @@ fun HowToPlayDialog(reduceMotion: Boolean, onDismiss: () -> Unit) {
         TipText(tip)
         PlayButton(
             { if (last) onDismiss() else page++ }, label = if (last) "DONE" else "NEXT",
-            glyph = CartoonGlyph.Next,
+            glyph = CartoonGlyph.Next, chevron = !last,
         )
         if (page > 0) GemButton("Back", { page-- }, CartoonGlyph.Back, Modifier.fillMaxWidth(), primary = false)
     }

@@ -133,7 +133,7 @@ internal fun WinContent(
         )
         GemButton(
             "Levels", onLevelSelect, CartoonGlyph.Grid, Modifier.weight(1f).entrance(620, motion),
-            description = "Level Select", primary = false,
+            description = "Level Select", primary = false, chevron = true,
         )
     }
 }

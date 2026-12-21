@@ -3,19 +3,24 @@ package com.gemmatch.ui
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,7 +30,6 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -94,29 +98,35 @@ fun AnimatedLogo(reduceMotion: Boolean, modifier: Modifier = Modifier) {
 private const val SHINE_SWEEP_MS = 1750
 private const val SHINE_PAUSE_MS = 3250L
 
-/** The loud call to action: gold cartoon plate, 76dp tall, white 24sp label. */
+/** The loud call to action: gold arcade key, 78dp tall (70dp face + 8dp wall), navy 24sp label. */
 @Composable
-fun PlayButton(onClick: () -> Unit, modifier: Modifier = Modifier, label: String = "PLAY",
-    glyph: CartoonGlyph = CartoonGlyph.Play,
+fun PlayButton(
+    onClick: () -> Unit, modifier: Modifier = Modifier, label: String = "PLAY",
+    glyph: CartoonGlyph = CartoonGlyph.Play, chevron: Boolean = true,
 ) {
-    Row(
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val press = animateFloatAsState(if (pressed) 1f else 0f, tween(70), label = "keyPress")
+    val wall = 8.dp
+    Box(
         modifier
             .fillMaxWidth()
-            .height(76.dp)
-            .cartoon(corner = 28.dp, border = 4.dp, shadow = 6.dp)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
+            .height(78.dp)
+            .arcadeKey(GoldKey, wall, { press.value }, sheen = true)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label }
+            .keyPressOffset({ press.value }, wall)
+            .padding(start = 16.dp, end = 16.dp, bottom = wall),
+        contentAlignment = Alignment.Center,
     ) {
-        CartoonIcon(glyph, 56.dp)
-        Spacer(Modifier.width(10.dp))
-        Text(
-            label, color = Color.White, maxLines = 1, softWrap = false,
-            style = androidx.compose.material3.MaterialTheme.typography.headlineMedium.copy(
-                fontSize = 24.sp, lineHeight = 25.sp,
-                shadow = Shadow(GemColors.FrameOutline, Offset(2f, 3f), 0f),
-            ),
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CartoonIcon(glyph, 26.dp, tint = GoldKey.label)
+            Spacer(Modifier.width(10.dp))
+            Text(
+                label, color = GoldKey.label, maxLines = 1, softWrap = false,
+                style = androidx.compose.material3.MaterialTheme.typography.headlineMedium.copy(fontSize = 24.sp, lineHeight = 26.sp),
+            )
+        }
+        if (chevron) KeyChevron(GoldKey.label, 22.dp, Modifier.align(Alignment.CenterEnd))
     }
 }

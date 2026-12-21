@@ -38,7 +38,7 @@ enum class Tip(val id: String, val title: String, val text: String) {
 internal fun TipContent(tip: Tip, onDismiss: () -> Unit) {
     CartoonText(tip.title, 32.sp)
     TipText(tip)
-    PlayButton(onDismiss, label = "GOT IT", glyph = CartoonGlyph.Next)
+    PlayButton(onDismiss, label = "GOT IT", glyph = CartoonGlyph.Next, chevron = false)
 }
 
 @Composable

@@ -134,10 +134,10 @@ The look is cartoon, not skeuomorphic. Shapes are outlined in near-black navy, l
 A saturated gold and orange frame on a cool indigo night, with mint as the action colour and blue for quieter choices.
 
 ### Primary
-- **Frame Gold to Orange** (`#FFCA4A` to `#FF8A1F`): board frame, dialog frame, the PLAY plate and title text fill.
+- **Frame Gold to Orange** (`#FFCA4A` to `#FF8A1F`): board frame, dialog frame, the PLAY arcade key and title text fill.
 ### Secondary
-- **Mint** (`#5BE6C8` to `#2DB596`): primary GemButton. Soft Teal (`#3DD6B5`) marks on-state toggles and accents.
-- **Periwinkle Blue** (`#6B9BE3` to `#3A66B2`): secondary GemButton.
+- **Mint** (`#5BE6C8` to `#2DB596`): primary arcade-key buttons. Soft Teal (`#3DD6B5`) marks on-state toggles and accents.
+- **Periwinkle Blue** (`#6B9BE3` to `#3A66B2`): unlocked level nodes; secondary arcade-key buttons use the navy key with `PlateOutline`.
 ### Neutral
 - **Indigo Night** (`#5A46C9` to `#332F9A` to `#141A55`): backdrop gradient, with a lilac glow (`#B79BFF`).
 - **Panel Navy** (`#1B2F5E`) and **Plate Outline** (`#4A78C2`): wells and flat plates.
@@ -148,7 +148,7 @@ A saturated gold and orange frame on a cool indigo night, with mint as the actio
 
 **Two faces, both SIL OFL, bundled as subset static TTFs in `res/font/`** (licences at the repo root: `Grandstander-OFL.txt`, `Baloo2-OFL.txt`):
 
-- **Grandstander ExtraBold (800)** — display art only. Bouncy hand-cut caps used exclusively with the cartoon treatment (gradient fill, thick dark round-join outline, offset shadow) or flat white shadowed CTAs: `CartoonText` titles (hero 60sp, dialog titles 36sp, tip and screen titles 32sp), `PlayButton` labels (24sp), numerals (moves counter 52sp, current level node 32sp, other nodes 24sp, zone banner name 18sp). Never below 18sp, never for body copy.
+- **Grandstander ExtraBold (800)** — display art only. Bouncy hand-cut caps used exclusively with the cartoon treatment (gradient fill, thick dark round-join outline, offset shadow) or as flat navy labels on the gold key (`PlayButton` 24sp): `CartoonText` titles (hero 60sp, dialog titles 36sp, tip and screen titles 32sp), numerals (moves counter 52sp, current level node 32sp, other nodes 24sp, zone banner name 18sp). Never below 18sp, never for body copy.
 - **Baloo 2** — all flat UI text. Chunky rounded face with a tall x-height that stays readable at 14–17sp on navy. Real weights only: Medium 500, SemiBold 600, Bold 700 (no synthetic bold).
 
 Role scale:
@@ -174,9 +174,11 @@ Big, soft corners: 20dp plates, 28dp for the main call to action, 32dp dialog fr
 
 ## Components
 
-- **Play button:** gold plate, 76dp tall, white ExtraBold 24sp label with a dark offset text shadow and a large 56dp leading glyph. Fills its container; on the welcome screen the action stack is capped at 256dp so the buttons sit centred under the wider title card. The only primary call to action.
-- **GemButton:** mint (primary) or blue (secondary) cartoon plate, 56dp tall minimum, leading 3D glyph (40dp for prominent menu actions, 24dp for paired and dialog actions). Prominent menu actions use a 20sp label; paired and dialog actions use 15sp.
-- **Button glyphs:** every button carries a leading glyph from `CartoonGlyph` — Play, Next, Back, Grid, Replay, Cancel, Help — inside the plate (56dp on the gold CTA, 40dp on GemButtons). Glyph shapes are bespoke chunky rounded geometric shapes and render through `CartoonIcon` as a 3D glyph: white-to-ivory face, navy `FrameOutline` outline, `FrameShadow` extruded depth and hard offset shadow.
+- **Arcade key:** the shared button body — a gradient face over a darker extruded side wall inside a 2dp `FrameOutline`, with a hard-edged diagonal sheen band across the left third and a thin white top-edge highlight. Pressing sinks the face onto the wall (wall 5dp→2dp on standard keys, 8dp→2dp on the CTA) over 70ms; less motion keeps the same sink without extra bounce.
+- **Play button:** gold arcade key, 78dp tall (70dp face + 8dp wall), flat navy Grandstander ExtraBold 24sp label with a 26dp flat leading glyph and a trailing chevron on navigational actions (not on Resume / Try again / Got it / Done). Fills its container; on the welcome screen the action stack is capped at 256dp so the buttons sit centred under the wider title card. The only primary call to action.
+- **GemButton:** 56dp tall (51dp face + 5dp wall) arcade key. Mint face with navy label for primary actions; navy face with white label for secondary actions; active boosters swap the outline to `Accent`. Prominent menu actions use a 20sp label and 24dp glyph with a trailing chevron; paired and dialog actions use 15sp and a 20dp glyph (chevron only on navigational actions such as Levels).
+- **Button glyphs:** every button carries a leading glyph from `CartoonGlyph` — Play, Next, Back, Grid, Replay, Cancel, Help — rendered flat in a single tint through `CartoonIcon` (navy on gold/mint keys, white on navy keys). Shapes stay chunky and rounded via filled rounded polygons and round-capped strokes; no extrusion or drop shadow.
+- **Booster keys:** Hammer and Shuffle use the same navy arcade key with the booster icon, an inline "×N" count and the name below; armed hammer gets the `Accent` outline and label "Cancel".
 - **Dialog card:** gold cartoon frame, 10dp padding, navy gradient well with a faint top sheen. Springs in with a slight overshoot (instant when motion is reduced).
 - **Zone banner (level map):** every 10 levels a named cartoon plate (e.g. Ruby Meadow) with the zone's gem on the left and the level range on the right. Zone plates cycle violet `#8B6CF0`, teal `#2DD4BF`, pink `#F2689A` (gradients down to `#5B3FC4`, `#0F8F82`, `#B92B5E`); the backdrop tint follows the zone.
 - **Setting toggle:** 48dp circle; teal ring and bright glyph when on, dim glyph with a slash when off. Always labelled underneath.
@@ -196,4 +198,4 @@ Big, soft corners: 20dp plates, 28dp for the main call to action, 32dp dialog fr
 - Don't stack more than one gold frame on a screen.
 - Don't rely on colour or icon alone to carry a meaning.
 - Don't hand-tune a button's width or label size per call site; PlayButton fills its container, welcome actions share a 256dp cap, and paired GemButtons split a row evenly.
-- Don't ship a button without a glyph or give a glyph its own outline/shadow variant; every button uses `CartoonIcon` with the shared label shadow.
+- Don't ship a button without a glyph or give a glyph its own outline/shadow variant; every button uses `CartoonIcon` flat, tinted to its key's label colour.

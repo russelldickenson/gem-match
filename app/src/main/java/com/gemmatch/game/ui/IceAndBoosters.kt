@@ -1,18 +1,22 @@
 package com.gemmatch.game.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -29,11 +33,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gemmatch.ui.flatPlate
+import com.gemmatch.ui.ActiveNavyKey
+import com.gemmatch.ui.NavyKey
+import com.gemmatch.ui.arcadeKey
+import com.gemmatch.ui.keyPressOffset
 import com.gemmatch.ui.theme.GemColors
 
 private val IceLight = Color(0xFFB9E6FF)
@@ -109,39 +115,46 @@ private fun BoosterButton(name: String, image: androidx.compose.ui.graphics.Imag
     // the armed hammer can always be tapped again to cancel, even when its last charge is spent
     val tappable = usable || (active && enabled)
     val label = if (active) "Cancel" else name
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val press = animateFloatAsState(if (pressed) 1f else 0f, tween(70), label = "keyPress")
+    val colors = if (active) ActiveNavyKey else NavyKey
+    val wall = 5.dp
     androidx.compose.foundation.layout.Column(
         Modifier
-            .clickable(enabled = tappable, role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = interaction, indication = null, enabled = tappable, role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) {
                 contentDescription = if (active) "Cancel $name, tap to put it away" else "$name booster, $count left"
             },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(
+        Row(
             Modifier
-                .size(64.dp)
-                .flatPlate(corner = 18.dp, border = if (active) 4.dp else 2.dp)
-                .then(if (active) Modifier.background(GemColors.Accent.copy(alpha = 0.25f), androidx.compose.foundation.shape.RoundedCornerShape(18.dp)) else Modifier),
-            contentAlignment = Alignment.Center,
+                .height(56.dp)
+                .arcadeKey(colors, wall, { press.value })
+                .keyPressOffset({ press.value }, wall)
+                .padding(start = 12.dp, end = 12.dp, bottom = wall),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             if (image != null) {
-                Canvas(Modifier.size(46.dp)) {
+                Canvas(Modifier.size(30.dp)) {
                     drawImage(
                         image, srcSize = androidx.compose.ui.unit.IntSize(image.width, image.height),
                         dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt()),
-                        alpha = if (usable) 1f else 0.4f,
+                        alpha = if (usable || active) 1f else 0.4f,
                     )
                 }
             } else {
-                Canvas(Modifier.size(34.dp)) { glyph(if (usable) Color.White else GemColors.TextDim.copy(alpha = 0.5f)) }
+                Canvas(Modifier.size(24.dp)) { glyph(if (usable || active) colors.label else GemColors.TextDim.copy(alpha = 0.5f)) }
             }
-            Box(
-                Modifier.align(Alignment.TopEnd).padding(2.dp).size(26.dp).background(if (count > 0) GemColors.FrameBottom else GemColors.StarOff, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) { Text("$count", style = MaterialTheme.typography.titleSmall, color = Color.White) }
+            Text(
+                "×$count", style = MaterialTheme.typography.titleSmall,
+                color = if (usable || active) colors.label else GemColors.TextDim,
+            )
         }
         Text(
-            label, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.labelSmall,
+            label, Modifier.padding(top = 3.dp), style = MaterialTheme.typography.labelSmall,
             color = if (active) GemColors.Accent else if (usable) Color.White else GemColors.TextDim,
         )
     }
