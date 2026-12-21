@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -53,9 +54,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
@@ -264,6 +267,16 @@ private fun GoalChip(goal: Goal, count: Int, pulseKey: Int, compact: Boolean = f
         is Goal.BreakRocks -> "rocks"
         is Goal.BreakIce -> "ice"
     }
+    // Reserve the width of the widest label ("23 / 23") and draw the completion tick over the
+    // goal icon, so a count ticking over into double digits or completing never widens the chip
+    // and makes the bar reflow onto another line mid-level.
+    val style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val widest = if (compact) "${goal.count}/${goal.count}" else "${goal.count} / ${goal.count}"
+    val labelWidth = remember(goal.count, compact, style, measurer, density) {
+        with(density) { measurer.measure(widest, style, maxLines = 1, softWrap = false).size.width.toDp() }
+    }
     Row(
         Modifier
             .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
@@ -272,20 +285,27 @@ private fun GoalChip(goal: Goal, count: Int, pulseKey: Int, compact: Boolean = f
             .semantics { contentDescription = "$name: $count of ${goal.count}${if (done) ", complete" else ""}" },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Canvas(Modifier.size(if (compact) 26.dp else 34.dp)) {
-            when (goal) {
-                is Goal.Collect -> painter.drawGem(this, goal.gem, com.gemmatch.game.model.Special.NONE, size.width / 2, size.height / 2, size.width, 1f, 1f)
-                is Goal.BreakRocks -> painter.drawRock(this, 2, size.width / 2, size.height / 2, size.width, 1f, 1f)
-                is Goal.BreakIce -> drawIceTile(2, size.width / 2, size.height / 2, size.width)
+        Box(Modifier.size(if (compact) 26.dp else 34.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.matchParentSize()) {
+                when (goal) {
+                    is Goal.Collect -> painter.drawGem(this, goal.gem, com.gemmatch.game.model.Special.NONE, size.width / 2, size.height / 2, size.width, 1f, 1f)
+                    is Goal.BreakRocks -> painter.drawRock(this, 2, size.width / 2, size.height / 2, size.width, 1f, 1f)
+                    is Goal.BreakIce -> drawIceTile(2, size.width / 2, size.height / 2, size.width)
+                }
+            }
+            if (done) {
+                Box(
+                    Modifier.align(Alignment.BottomEnd).size(if (compact) 14.dp else 16.dp).background(GemColors.Panel, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) { CheckMark(Modifier.size(if (compact) 10.dp else 12.dp)) }
             }
         }
         Text(
             if (compact) "$count/${goal.count}" else "$count / ${goal.count}",
-            Modifier.padding(horizontal = if (compact) 6.dp else 8.dp),
-            style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
-            color = Color.White, maxLines = 1, softWrap = false,
+            Modifier.padding(horizontal = if (compact) 6.dp else 8.dp).widthIn(min = labelWidth),
+            style = style,
+            color = Color.White, maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
         )
-        if (done) CheckMark()
     }
 }
 
