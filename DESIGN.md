@@ -148,14 +148,14 @@ A saturated gold and orange frame on a cool indigo night, with mint as the actio
 
 **Two faces, both SIL OFL, bundled as subset static TTFs in `res/font/`** (licences at the repo root: `Grandstander-OFL.txt`, `Baloo2-OFL.txt`):
 
-- **Grandstander ExtraBold (800)** — display art only. Bouncy hand-cut caps used exclusively with the cartoon treatment (gradient fill, thick dark round-join outline, offset shadow) or flat white shadowed CTAs: `CartoonText` titles (hero 60sp, dialog titles 36sp, tip and screen titles 32sp), `PlayButton` labels (26sp menu, 24sp dialogs), numerals (moves counter 52sp, current level node 32sp, other nodes 24sp, zone banner name 18sp). Never below 18sp, never for body copy.
+- **Grandstander ExtraBold (800)** — display art only. Bouncy hand-cut caps used exclusively with the cartoon treatment (gradient fill, thick dark round-join outline, offset shadow) or flat white shadowed CTAs: `CartoonText` titles (hero 60sp, dialog titles 36sp, tip and screen titles 32sp), `PlayButton` labels (24sp), numerals (moves counter 52sp, current level node 32sp, other nodes 24sp, zone banner name 18sp). Never below 18sp, never for body copy.
 - **Baloo 2** — all flat UI text. Chunky rounded face with a tall x-height that stays readable at 14–17sp on navy. Real weights only: Medium 500, SemiBold 600, Bold 700 (no synthetic bold).
 
 Role scale:
 - **Body** Medium 17sp / line 24sp — tip copy, dialog lines, errors at 14sp.
 - **Meta** SemiBold 15sp / line 20sp — "Level 2 · 20 moves left", zone range.
 - **Caption** SemiBold 14sp / line 18sp — Sound / Less motion, MOVES, booster names, "1 of 7".
-- **Labels** Bold 20sp (full GemButton) and Bold 15sp (compact), Bold 16sp scores and counters, Bold 22sp screen context and feedback.
+- **Labels** Bold 15sp (GemButton), Bold 16sp scores and counters, Bold 22sp screen context and feedback.
 - **Title art (CartoonText):** Grandstander ExtraBold, gold-to-orange vertical gradient fill, thick outline and second offset outline as shadow. Welcome title is two lines at 60sp; title art is capped at 1.15x font scaling so it cannot outgrow its card; other text scales fully.
 
 Rules: every `Text` style comes from `GemTypography` (or `.copy()` of a role) so the face is always explicit — a bare `TextStyle(...)` drops `LocalTextStyle` and falls back to Roboto. Never request `FontWeight.ExtraBold` on Baloo 2; only 500–700 are bundled and 800 would synthesize a smear. Grandstander never carries flat body copy; Baloo 2 never carries the outlined art.
@@ -174,8 +174,9 @@ Big, soft corners: 20dp plates, 28dp for the main call to action, 32dp dialog fr
 
 ## Components
 
-- **Play button:** gold plate, 76dp tall, white ExtraBold label with a dark offset text shadow and a leading glyph.
-- **GemButton:** mint (primary) or blue (secondary) cartoon plate, minimum 56dp, glyph plus label. "Compact" variant for pairs.
+- **Play button:** full-width gold plate, 76dp tall, white ExtraBold 24sp label with a dark offset text shadow and a leading glyph. The only primary call to action.
+- **GemButton:** mint (primary) or blue (secondary) cartoon plate, 56dp tall minimum, leading glyph plus 15sp label. One size everywhere: stacked actions span the full card width, paired actions split a row evenly.
+- **Button glyphs:** every PlayButton and GemButton carries a leading glyph from `CartoonGlyph` (26dp on the gold CTA, 18dp on GemButtons) — Play, Next, Back, Grid, Replay, Cancel, Help. All render through `CartoonIcon` as a white silhouette with the same hard navy `FrameOutline` offset shadow as the label text.
 - **Dialog card:** gold cartoon frame, 10dp padding, navy gradient well with a faint top sheen. Springs in with a slight overshoot (instant when motion is reduced).
 - **Zone banner (level map):** every 10 levels a named cartoon plate (e.g. Ruby Meadow) with the zone's gem on the left and the level range on the right. Zone plates cycle violet `#8B6CF0`, teal `#2DD4BF`, pink `#F2689A` (gradients down to `#5B3FC4`, `#0F8F82`, `#B92B5E`); the backdrop tint follows the zone.
 - **Setting toggle:** 48dp circle; teal ring and bright glyph when on, dim glyph with a slash when off. Always labelled underneath.
@@ -194,3 +195,5 @@ Big, soft corners: 20dp plates, 28dp for the main call to action, 32dp dialog fr
 - Don't introduce a third font family or a bright light-mode surface; the game pairs Grandstander ExtraBold with Baloo 2 and has one calm dark look.
 - Don't stack more than one gold frame on a screen.
 - Don't rely on colour or icon alone to carry a meaning.
+- Don't hand-tune a button's width or label size at call sites; PlayButton always fills the card and GemButtons either span it or split a row evenly.
+- Don't ship an icon-less button or give a glyph its own outline/shadow variant; every button uses `CartoonIcon` with the shared label shadow.

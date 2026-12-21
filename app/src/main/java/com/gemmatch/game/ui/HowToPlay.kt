@@ -1,5 +1,6 @@
 package com.gemmatch.game.ui
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,9 +40,9 @@ fun HowToPlayDialog(reduceMotion: Boolean, onDismiss: () -> Unit) {
         )
         TipText(tip)
         PlayButton(
-            { if (last) onDismiss() else page++ }, label = if (last) "DONE" else "NEXT", widthFraction = 1f,
-            glyph = CartoonGlyph.Next, fontSize = 24.sp,
+            { if (last) onDismiss() else page++ }, label = if (last) "DONE" else "NEXT",
+            glyph = CartoonGlyph.Next,
         )
-        if (page > 0) GemButton("Back", { page-- }, primary = false, compact = true)
+        if (page > 0) GemButton("Back", { page-- }, CartoonGlyph.Back, Modifier.fillMaxWidth(), primary = false)
     }
 }

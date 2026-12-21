@@ -124,16 +124,16 @@ internal fun WinContent(
         )
     }
     if (won.hasNext) {
-        PlayButton(onNext, Modifier.entrance(450, motion), label = "NEXT LEVEL", widthFraction = 1f, glyph = CartoonGlyph.Next, fontSize = 24.sp)
+        PlayButton(onNext, Modifier.entrance(450, motion), label = "NEXT LEVEL", glyph = CartoonGlyph.Next)
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         GemButton(
-            "Replay", onReplay, Modifier.weight(1f).entrance(560, motion), primary = !won.hasNext,
-            icon = CartoonGlyph.Replay, sheen = !won.hasNext, compact = true,
+            "Replay", onReplay, CartoonGlyph.Replay, Modifier.weight(1f).entrance(560, motion),
+            primary = !won.hasNext, sheen = !won.hasNext,
         )
         GemButton(
-            "Levels", onLevelSelect, Modifier.weight(1f).entrance(620, motion), primary = false,
-            description = "Level Select", icon = CartoonGlyph.Grid, compact = true,
+            "Levels", onLevelSelect, CartoonGlyph.Grid, Modifier.weight(1f).entrance(620, motion),
+            description = "Level Select", primary = false,
         )
     }
 }

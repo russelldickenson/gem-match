@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -46,19 +47,19 @@ import kotlinx.coroutines.delay
 val LocalGemPainter = compositionLocalOf<GemPainter> { error("GemPainter not provided") }
 
 /**
- * Cartoon button. Subtle extras: it sinks slightly when pressed, and with [sheen] a soft diagonal light
- * crosses the plate to mark the main action. [compact] tightens padding and text for side-by-side buttons.
+ * Cartoon button for support actions. One size everywhere: 56dp tall, leading glyph plus 15sp label.
+ * Stacked actions span the full card width; paired actions split a row evenly with weight(1f).
+ * It sinks slightly when pressed, and with [sheen] a soft diagonal light crosses the plate.
  */
 @Composable
 fun GemButton(
     text: String,
     onClick: () -> Unit,
+    icon: CartoonGlyph,
     modifier: Modifier = Modifier,
     primary: Boolean = true,
     description: String = text,
-    icon: CartoonGlyph? = null,
     sheen: Boolean = false,
-    compact: Boolean = false,
 ) {
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -75,17 +76,15 @@ fun GemButton(
             .then(if (sheen) Modifier.drawBehind { drawSheen() } else Modifier)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description }
-            .padding(horizontal = if (compact) 10.dp else 24.dp, vertical = 12.dp),
+            .padding(horizontal = 10.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (icon != null) {
-                CartoonIcon(icon, if (compact) 18.dp else 24.dp, flatColor = Color.White)
-                androidx.compose.foundation.layout.Spacer(Modifier.size(if (compact) 6.dp else 10.dp))
-            }
+            CartoonIcon(icon, 18.dp)
+            androidx.compose.foundation.layout.Spacer(Modifier.size(6.dp))
             Text(
                 text, color = Color.White,
-                style = (if (compact) androidx.compose.material3.MaterialTheme.typography.labelMedium else androidx.compose.material3.MaterialTheme.typography.labelLarge)
+                style = androidx.compose.material3.MaterialTheme.typography.labelMedium
                     .copy(shadow = androidx.compose.ui.graphics.Shadow(GemColors.FrameOutline, Offset(2f, 3f), 0f)),
                 textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
             )
@@ -260,9 +259,7 @@ fun IosToggle(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier 
     }
 }
 
-enum class CartoonGlyph { Play, Grid, Next, Replay }
-
-private val glyphBrush = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(GemColors.FrameTop, GemColors.FrameBottom), startY = -1f, endY = 1f)
+enum class CartoonGlyph { Play, Next, Back, Grid, Replay, Cancel, Help }
 
 private val glyphPaths: Map<CartoonGlyph, androidx.compose.ui.graphics.Path> = mapOf(
     CartoonGlyph.Play to androidx.compose.ui.graphics.Path().apply {
@@ -284,6 +281,10 @@ private val glyphPaths: Map<CartoonGlyph, androidx.compose.ui.graphics.Path> = m
     CartoonGlyph.Next to androidx.compose.ui.graphics.Path().apply {
         moveTo(-0.8f, -0.2f); lineTo(0.1f, -0.2f); lineTo(0.1f, -0.62f); lineTo(0.82f, 0f)
         lineTo(0.1f, 0.62f); lineTo(0.1f, 0.2f); lineTo(-0.8f, 0.2f); close()
+    },
+    CartoonGlyph.Back to androidx.compose.ui.graphics.Path().apply {
+        moveTo(0.8f, -0.2f); lineTo(-0.1f, -0.2f); lineTo(-0.1f, -0.62f); lineTo(-0.82f, 0f)
+        lineTo(-0.1f, 0.62f); lineTo(-0.1f, 0.2f); lineTo(0.8f, 0.2f); close()
     },
     // circular arrow: a thick ring from -30 to 240 degrees with an arrowhead at the -30 degree end
     CartoonGlyph.Replay to androidx.compose.ui.graphics.Path().apply {
@@ -313,31 +314,64 @@ private val glyphPaths: Map<CartoonGlyph, androidx.compose.ui.graphics.Path> = m
         lineTo(outer.x, outer.y)
         close()
     },
+    // chunky X: a plus sign with equal bars, rotated 45 degrees into diagonal arms
+    CartoonGlyph.Cancel to run {
+        val w = 0.24f
+        val l = 0.78f
+        val s = 1f / kotlin.math.sqrt(2f)
+        val points = listOf(
+            w to l, w to w, l to w, l to -w, w to -w, w to -l,
+            -w to -l, -w to -w, -l to -w, -l to w, -w to w, -w to l,
+        ).map { (x, y) -> (x - y) * s to (x + y) * s }
+        androidx.compose.ui.graphics.Path().apply {
+            points.forEachIndexed { i, (x, y) -> if (i == 0) moveTo(x, y) else lineTo(x, y) }
+            close()
+        }
+    },
 )
 
-/** A glyph in the cartoon style: gradient fill, thick navy outline, hard drop shadow. */
+// The '?' hook: a thick round-capped curve ending in a stem, with the dot drawn below it.
+private val helpHook = androidx.compose.ui.graphics.Path().apply {
+    moveTo(-0.48f, -0.4f)
+    cubicTo(-0.55f, -1f, 0.52f, -1.05f, 0.5f, -0.42f)
+    cubicTo(0.48f, -0.05f, 0f, -0.08f, 0f, 0.22f)
+}
+
+/**
+ * A glyph in the cartoon style used on every button: white silhouette with the same hard
+ * [GemColors.FrameOutline] offset shadow as the button labels.
+ */
 @Composable
-fun CartoonIcon(glyph: CartoonGlyph, size: Dp, modifier: Modifier = Modifier, flatColor: Color? = null) {
-    val path = glyphPaths.getValue(glyph)
-    val outline = Stroke(width = 0.2f, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+fun CartoonIcon(glyph: CartoonGlyph, size: Dp, modifier: Modifier = Modifier) {
     Canvas(modifier.size(size)) {
         val r = this.size.minDimension / 2f * 0.82f
-        translate(this.size.width / 2f, this.size.height / 2f) {
-            scale(r, r, pivot = Offset.Zero) {
-                if (flatColor != null) {
-                    // quiet version: a single-colour glyph with softly rounded corners, no outline or shadow
-                    drawPath(path, flatColor, style = Stroke(width = 0.12f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
-                    drawPath(path, flatColor)
-                    return@scale
+        val cx = this.size.width / 2f
+        val cy = this.size.height / 2f
+
+        fun silhouette(dx: Float, dy: Float, color: Color) {
+            withTransform({
+                translate(cx + dx, cy + dy)
+                scale(r, r, pivot = Offset.Zero)
+            }) {
+                if (glyph == CartoonGlyph.Help) {
+                    drawPath(
+                        helpHook, color,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(
+                            width = 0.22f, cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                            join = androidx.compose.ui.graphics.StrokeJoin.Round,
+                        ),
+                    )
+                    drawCircle(color, radius = 0.15f, center = Offset(0f, 0.78f))
+                } else {
+                    val path = glyphPaths.getValue(glyph)
+                    drawPath(path, color, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.12f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                    drawPath(path, color)
                 }
-                translate(0f, 0.09f) {
-                    drawPath(path, GemColors.FrameShadow, style = outline)
-                    drawPath(path, GemColors.FrameShadow)
-                }
-                drawPath(path, GemColors.FrameOutline, style = outline)
-                drawPath(path, glyphBrush)
             }
         }
+        // Same hard (2px, 3px) outline shadow as the label text.
+        silhouette(2f, 3f, GemColors.FrameOutline)
+        silhouette(0f, 0f, Color.White)
     }
 }
 

@@ -84,14 +84,14 @@ internal fun PauseContent(
         "Level ${level.id}  ·  ${ui.movesLeft} moves left", style = MaterialTheme.typography.bodyMedium,
     )
     GoalBar(level, ui, compact = true)
-    PlayButton(onResume, Modifier.entrance(120, motion), label = "RESUME", widthFraction = 1f)
+    PlayButton(onResume, Modifier.entrance(120, motion), label = "RESUME")
     // leaving the attempt asks first, so a stray tap beside RESUME can't throw the level away
     var leaving by remember { mutableStateOf<Leave?>(null) }
     val pending = leaving
     if (pending == null) {
         Row(Modifier.fillMaxWidth().entrance(220, motion), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            GemButton("Restart", { leaving = Leave.Restart }, Modifier.weight(1f), primary = false, icon = CartoonGlyph.Replay, compact = true)
-            GemButton("Levels", { leaving = Leave.Levels }, Modifier.weight(1f), description = "Level Select", primary = false, icon = CartoonGlyph.Grid, compact = true)
+            GemButton("Restart", { leaving = Leave.Restart }, CartoonGlyph.Replay, Modifier.weight(1f), primary = false)
+            GemButton("Levels", { leaving = Leave.Levels }, CartoonGlyph.Grid, Modifier.weight(1f), description = "Level Select", primary = false)
         }
     } else {
         Text(
@@ -100,10 +100,11 @@ internal fun PauseContent(
             color = Color.White, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            GemButton("Cancel", { leaving = null }, Modifier.weight(1f), primary = false, compact = true)
+            GemButton("Cancel", { leaving = null }, CartoonGlyph.Cancel, Modifier.weight(1f), primary = false)
             GemButton(
                 if (pending == Leave.Restart) "Restart" else "Leave", if (pending == Leave.Restart) onReplay else onLevelSelect,
-                Modifier.weight(1f), compact = true,
+                if (pending == Leave.Restart) CartoonGlyph.Replay else CartoonGlyph.Grid,
+                Modifier.weight(1f),
                 description = if (pending == Leave.Restart) "Yes, restart" else "Yes, leave to level select",
             )
         }
@@ -131,11 +132,11 @@ internal fun LostContent(level: Level, ui: GameUiState, reduceMotion: Boolean, o
     )
     GoalBar(level, ui, compact = true)
     PlayButton(
-        onReplay, Modifier.entrance(150, motion), label = "TRY AGAIN", widthFraction = 1f,
-        glyph = CartoonGlyph.Replay, fontSize = 24.sp,
+        onReplay, Modifier.entrance(150, motion), label = "TRY AGAIN",
+        glyph = CartoonGlyph.Replay,
     )
     GemButton(
-        "Levels", onLevelSelect, Modifier.fillMaxWidth().entrance(250, motion), primary = false,
-        description = "Level Select", icon = CartoonGlyph.Grid, compact = true,
+        "Levels", onLevelSelect, CartoonGlyph.Grid, Modifier.fillMaxWidth().entrance(250, motion), primary = false,
+        description = "Level Select",
     )
 }

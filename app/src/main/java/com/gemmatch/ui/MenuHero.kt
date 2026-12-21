@@ -87,14 +87,14 @@ fun AnimatedLogo(reduceMotion: Boolean, modifier: Modifier = Modifier) {
     )
 }
 
-/** The loud call to action: big gold cartoon plate with a white label. */
+/** The loud call to action: full-width gold cartoon plate, 76dp tall, white 24sp label. */
 @Composable
-fun PlayButton(onClick: () -> Unit, modifier: Modifier = Modifier, label: String = "PLAY", widthFraction: Float = 0.72f,
-    glyph: CartoonGlyph = CartoonGlyph.Play, fontSize: androidx.compose.ui.unit.TextUnit = 24.sp,
+fun PlayButton(onClick: () -> Unit, modifier: Modifier = Modifier, label: String = "PLAY",
+    glyph: CartoonGlyph = CartoonGlyph.Play,
 ) {
     Row(
         modifier
-            .fillMaxWidth(widthFraction)
+            .fillMaxWidth()
             .height(76.dp)
             .cartoon(corner = 28.dp, border = 4.dp, shadow = 6.dp)
             .clickable(role = Role.Button, onClick = onClick)
@@ -102,13 +102,13 @@ fun PlayButton(onClick: () -> Unit, modifier: Modifier = Modifier, label: String
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        CartoonIcon(glyph, (fontSize.value * 1.1f).dp, flatColor = Color.White)
+        CartoonIcon(glyph, 26.dp)
         Spacer(Modifier.width(12.dp))
         Text(
             label, color = Color.White, maxLines = 1, softWrap = false,
             style = androidx.compose.material3.MaterialTheme.typography.headlineMedium.copy(
-                fontSize = fontSize, lineHeight = fontSize * 1.05f,
-                shadow = Shadow(GemColors.FrameOutline, Offset(2f, 4f), 0f),
+                fontSize = 24.sp, lineHeight = 25.sp,
+                shadow = Shadow(GemColors.FrameOutline, Offset(2f, 3f), 0f),
             ),
         )
     }
