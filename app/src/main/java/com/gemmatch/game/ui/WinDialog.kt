@@ -114,7 +114,7 @@ internal fun WinContent(
     val motion = !reduceMotion
     val praise = when (won.stars) { 3 -> "Perfect!"; 2 -> "Great job!"; else -> "Nice!" }
     CartoonText("Level complete", 36.sp)
-    Text("$praise  ·  Level ${level.id}", color = Color.White, style = MaterialTheme.typography.titleSmall)
+    Text("$praise  ·  Level ${level.id}", color = Color.White, style = MaterialTheme.typography.titleMedium)
     Text(zoneLine(level.id, won.hasNext), style = MaterialTheme.typography.bodyMedium)
     won.reward?.let {
         Text(
