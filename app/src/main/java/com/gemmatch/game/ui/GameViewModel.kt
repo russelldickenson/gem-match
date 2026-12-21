@@ -181,7 +181,7 @@ class GameViewModel(
             is GameEvent.RockDamaged -> sound.play(Sfx.RockHit)
             is GameEvent.RockBroken -> sound.play(Sfx.RockBreak)
             is GameEvent.IceBroken -> sound.play(Sfx.Ice)
-            is GameEvent.IceDamaged -> sound.play(Sfx.RockHit)
+            is GameEvent.IceDamaged -> sound.play(Sfx.IceChip)
             is GameEvent.HammerUsed -> sound.play(Sfx.Hammer)
             is GameEvent.GoalProgress -> _ui.update { st ->
                 val counts = st.goalCounts.toMutableList().also { it[e.goalIndex] = e.newCount }
