@@ -1,13 +1,8 @@
 package com.gemmatch.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -42,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gemmatch.R
 import com.gemmatch.ui.theme.GemColors
+import kotlinx.coroutines.delay
 
 /**
  * The title art: springs in on launch, and every few seconds a diagonal shine sweeps across it
@@ -53,10 +49,17 @@ fun AnimatedLogo(reduceMotion: Boolean, modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) {
         if (!reduceMotion) intro.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessLow))
     }
-    val t = rememberInfiniteTransition(label = "logo")
-    val sweep = if (reduceMotion) null else t.animateFloat(
-        0f, 1f, infiniteRepeatable(tween(5000, easing = LinearEasing), RepeatMode.Restart), label = "shine",
-    )
+    // The shine only advances while sweeping, so the offscreen logo layer is not invalidated
+    // every frame through the long pause between sweeps.
+    val sweep = remember { Animatable(1f) }
+    LaunchedEffect(reduceMotion) {
+        if (reduceMotion) { sweep.snapTo(1f); return@LaunchedEffect }
+        while (true) {
+            delay(SHINE_PAUSE_MS)
+            sweep.snapTo(0f)
+            sweep.animateTo(1f, tween(SHINE_SWEEP_MS, easing = LinearEasing))
+        }
+    }
     Image(
         painter = painterResource(R.drawable.logo),
         contentDescription = "Gem Match",
@@ -70,7 +73,8 @@ fun AnimatedLogo(reduceMotion: Boolean, modifier: Modifier = Modifier) {
             .drawWithContent {
                 drawContent()
                 // the sweep takes the first 35% of each cycle, the rest is a pause
-                val p = (sweep?.value ?: return@drawWithContent) / 0.35f
+                if (reduceMotion) return@drawWithContent
+                val p = sweep.value / 0.35f
                 if (p > 1f) return@drawWithContent
                 val w = size.width
                 val cx = -0.25f * w + p * 1.5f * w
@@ -86,6 +90,9 @@ fun AnimatedLogo(reduceMotion: Boolean, modifier: Modifier = Modifier) {
         contentScale = ContentScale.FillWidth,
     )
 }
+
+private const val SHINE_SWEEP_MS = 1750
+private const val SHINE_PAUSE_MS = 3250L
 
 /** The loud call to action: gold cartoon plate, 76dp tall, white 24sp label. */
 @Composable

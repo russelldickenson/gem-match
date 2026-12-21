@@ -1,14 +1,11 @@
 package com.gemmatch.ui
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -32,6 +29,9 @@ private class Floater(
 )
 
 private class Twinkle(val x: Float, val y: Float, val size: Float, val loops: Int, val phase: Float, val sprite: Int)
+
+private const val CYCLE_NANOS = 60_000_000_000L
+private const val FRAME_NANOS = 33_333_333L
 
 /**
  * Menu backdrop: indigo gradient, a glow behind the logo, big soft gems drifting upward, twinkling sparkles and a
@@ -57,9 +57,22 @@ fun AnimatedBackdrop(reduceMotion: Boolean, glowY: Float) {
         val rnd = Random(5)
         List(16) { Twinkle(rnd.nextFloat(), rnd.nextFloat(), 0.03f + rnd.nextFloat() * 0.05f, 1 + rnd.nextInt(3), rnd.nextFloat(), rnd.nextInt(5)) }
     }
-    val clock = if (reduceMotion) null else rememberInfiniteTransition(label = "backdrop").animateFloat(
-        0f, 1f, infiniteRepeatable(tween(60_000, easing = LinearEasing), RepeatMode.Restart), label = "backdropClock",
-    )
+    // The drift and twinkles are slow, so step the clock at ~30 fps instead of every vsync: the
+    // full-screen backdrop then redraws half as often on 60 Hz screens and a quarter as often on 120 Hz.
+    val clock = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(reduceMotion) {
+        if (reduceMotion) { clock.floatValue = 0f; return@LaunchedEffect }
+        val start = withInfiniteAnimationFrameNanos { it }
+        var last = start
+        while (true) {
+            withInfiniteAnimationFrameNanos { now ->
+                if (now - last >= FRAME_NANOS) {
+                    last = now
+                    clock.floatValue = ((now - start) % CYCLE_NANOS) / CYCLE_NANOS.toFloat()
+                }
+            }
+        }
+    }
 
     Box(
         Modifier.fillMaxSize().drawWithCache {
@@ -73,7 +86,7 @@ fun AnimatedBackdrop(reduceMotion: Boolean, glowY: Float) {
                 center = Offset(w / 2f, h / 2f), radius = max(w, h) * 0.75f,
             )
             onDrawBehind {
-                val t = clock?.value ?: 0f
+                val t = clock.floatValue
                 drawRect(sky)
                 drawRect(glow)
                 for (f in floaters) {
