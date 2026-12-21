@@ -125,10 +125,10 @@ func main() {
 	generate(addI)
 
 	// Moves tuned with the greedy bot (DifficultyReportTest, GEM_TUNE=1) so win rates fall steadily from level 6,
-	// with an easier level every 5th and a hard finale. Levels 1-5 keep generous moves; 6-20 get a +2 learning buffer.
+	// with an easier level every 5th and a hard finale. Levels 1-5 keep generous moves.
 	tuned := map[int]int{
-		6: 14, 7: 12, 8: 20, 9: 22, 10: 24, 11: 16, 12: 20, 13: 28, 14: 16, 15: 16,
-		16: 34, 17: 38, 18: 22, 19: 24, 20: 22,
+		6: 11, 7: 8, 8: 13, 9: 19, 10: 17, 11: 13, 12: 17, 13: 23, 14: 15, 15: 13,
+		16: 32, 17: 39, 18: 21, 19: 21, 20: 21,
 	}
 	for id, m := range tunedGenerated {
 		tuned[id] = m

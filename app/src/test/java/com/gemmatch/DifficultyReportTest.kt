@@ -83,8 +83,8 @@ class DifficultyReportTest {
             var best = l.moves
             var bestRate = -1.0
             var bestErr = Double.MAX_VALUE
-            for (m in 10..80 step 2) {
-                val r = winRate(l.copy(moves = m), 60, true)
+            for (m in 1..80) {
+                val r = winRate(l.copy(moves = m), 100, true)
                 val err = kotlin.math.abs(r - target(i))
                 if (err < bestErr) { bestErr = err; best = m; bestRate = r }
             }
