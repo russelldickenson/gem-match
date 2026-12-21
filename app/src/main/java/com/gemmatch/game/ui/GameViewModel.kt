@@ -13,6 +13,7 @@ import com.gemmatch.game.model.Cell
 import com.gemmatch.game.model.Level
 import com.gemmatch.game.model.Special
 import com.gemmatch.game.model.Pos
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -83,10 +84,13 @@ class GameViewModel(
     fun onSwap(a: Pos, b: Pos) {
         val s = _ui.value
         if (s.busy || s.dialog != GameDialog.None) return
-        val steps = engine.trySwap(a, b)
-        if (steps.isEmpty()) return
+        // Resolve the whole cascade off the main thread so a big cascade or a deadlock shuffle
+        // can never drop a frame. busy flips synchronously so input stays locked meanwhile.
         _ui.update { it.copy(busy = true) }
-        playbackChannel.trySend(steps)
+        viewModelScope.launch(Dispatchers.Default) {
+            val steps = engine.trySwap(a, b)
+            if (steps.isEmpty()) _ui.update { it.copy(busy = false) } else playbackChannel.trySend(steps)
+        }
     }
 
     private fun offerTip(t: Tip) {
@@ -117,21 +121,35 @@ class GameViewModel(
     fun onHammer(p: Pos) {
         val s = _ui.value
         if (!s.hammerArmed || s.busy || s.dialog != GameDialog.None || s.hammers <= 0) return
-        val steps = engine.useHammer(p)
-        if (steps.isEmpty()) return
-        _ui.update { it.copy(busy = true, hammerArmed = false, hammers = it.hammers - 1) }
-        viewModelScope.launch { withContext(NonCancellable) { app.progress.useBooster(Booster.Hammer) } }
-        playbackChannel.trySend(steps)
+        _ui.update { it.copy(busy = true, hammerArmed = false) }
+        viewModelScope.launch(Dispatchers.Default) {
+            val steps = engine.useHammer(p)
+            if (steps.isEmpty()) {
+                // Tapped a tile the hammer can't break: put the booster back and re-arm.
+                _ui.update { it.copy(busy = false, hammerArmed = true) }
+                return@launch
+            }
+            _ui.update { it.copy(hammers = (it.hammers - 1).coerceAtLeast(0)) }
+            withContext(NonCancellable) { app.progress.useBooster(Booster.Hammer) }
+            playbackChannel.trySend(steps)
+        }
     }
 
     fun onShuffleBooster() {
         val s = _ui.value
         if (s.busy || s.dialog != GameDialog.None || s.shuffles <= 0) return
-        val steps = engine.useShuffle()
-        if (steps.isEmpty()) return
-        _ui.update { it.copy(busy = true, hammerArmed = false, shuffles = it.shuffles - 1) }
-        viewModelScope.launch { withContext(NonCancellable) { app.progress.useBooster(Booster.Shuffle) } }
-        playbackChannel.trySend(steps)
+        val wasArmed = s.hammerArmed
+        _ui.update { it.copy(busy = true, hammerArmed = false) }
+        viewModelScope.launch(Dispatchers.Default) {
+            val steps = engine.useShuffle()
+            if (steps.isEmpty()) {
+                _ui.update { it.copy(busy = false, hammerArmed = wasArmed) }
+                return@launch
+            }
+            _ui.update { it.copy(shuffles = (it.shuffles - 1).coerceAtLeast(0)) }
+            withContext(NonCancellable) { app.progress.useBooster(Booster.Shuffle) }
+            playbackChannel.trySend(steps)
+        }
     }
 
     fun hint(): Pair<Pos, Pos>? {
