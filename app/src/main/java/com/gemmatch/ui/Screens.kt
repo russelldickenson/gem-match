@@ -120,12 +120,13 @@ fun MainMenu(
                     Spacer(Modifier.height(32.dp))
                     if (hasLevels && levels.isNotEmpty()) {
                         val earned = levels.sumOf { progress.starsFor(it.id) }
-                        val nextId = levels[progress.nextUnfinished(levels)].id
-                        PlayButton(onPlay, label = if (earned > 0) "PLAY · Level $nextId" else "PLAY")
-                        Spacer(Modifier.height(16.dp))
-                        GemButton("Select level", onLevelSelect, CartoonGlyph.Grid, Modifier.fillMaxWidth(), primary = false, prominent = true)
-                        Spacer(Modifier.height(12.dp))
-                        GemButton("How to play", { showHelp = true }, CartoonGlyph.Help, Modifier.fillMaxWidth(), primary = false, prominent = true)
+                        Column(Modifier.widthIn(max = 256.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                            PlayButton(onPlay, label = "PLAY")
+                            Spacer(Modifier.height(16.dp))
+                            GemButton("Select level", onLevelSelect, CartoonGlyph.Grid, Modifier.fillMaxWidth(), primary = false, prominent = true)
+                            Spacer(Modifier.height(12.dp))
+                            GemButton("How to play", { showHelp = true }, CartoonGlyph.Help, Modifier.fillMaxWidth(), primary = false, prominent = true)
+                        }
                         if (earned > 0) {
                             Spacer(Modifier.height(16.dp))
                             val painter = LocalGemPainter.current

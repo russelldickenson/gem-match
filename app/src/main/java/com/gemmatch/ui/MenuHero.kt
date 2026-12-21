@@ -87,7 +87,7 @@ fun AnimatedLogo(reduceMotion: Boolean, modifier: Modifier = Modifier) {
     )
 }
 
-/** The loud call to action: full-width gold cartoon plate, 76dp tall, white 24sp label. */
+/** The loud call to action: gold cartoon plate, 76dp tall, white 24sp label. */
 @Composable
 fun PlayButton(onClick: () -> Unit, modifier: Modifier = Modifier, label: String = "PLAY",
     glyph: CartoonGlyph = CartoonGlyph.Play,
@@ -102,8 +102,8 @@ fun PlayButton(onClick: () -> Unit, modifier: Modifier = Modifier, label: String
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        CartoonIcon(glyph, 26.dp)
-        Spacer(Modifier.width(12.dp))
+        CartoonIcon(glyph, 56.dp)
+        Spacer(Modifier.width(10.dp))
         Text(
             label, color = Color.White, maxLines = 1, softWrap = false,
             style = androidx.compose.material3.MaterialTheme.typography.headlineMedium.copy(

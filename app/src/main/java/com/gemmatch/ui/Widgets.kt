@@ -65,6 +65,10 @@ fun GemButton(
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val press by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.96f else 1f, label = "press")
+    val iconSize = if (prominent) 40.dp else 24.dp
+    val gap = if (prominent) 8.dp else 6.dp
+    val hpad = if (prominent) 12.dp else 10.dp
+    val vpad = if (prominent) 8.dp else 12.dp
     Box(
         modifier = modifier
             .graphicsLayer { scaleX = press; scaleY = press }
@@ -77,12 +81,12 @@ fun GemButton(
             .then(if (sheen) Modifier.drawBehind { drawSheen() } else Modifier)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description }
-            .padding(horizontal = 10.dp, vertical = 12.dp),
+            .padding(horizontal = hpad, vertical = vpad),
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            CartoonIcon(icon, 18.dp)
-            androidx.compose.foundation.layout.Spacer(Modifier.size(6.dp))
+            CartoonIcon(icon, iconSize)
+            androidx.compose.foundation.layout.Spacer(Modifier.size(gap))
             Text(
                 text, color = Color.White,
                 style = (if (prominent) androidx.compose.material3.MaterialTheme.typography.labelLarge
@@ -263,117 +267,148 @@ fun IosToggle(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier 
 
 enum class CartoonGlyph { Play, Next, Back, Grid, Replay, Cancel, Help }
 
+private fun roundedPolygon(points: List<Pair<Float, Float>>, radius: Float): androidx.compose.ui.graphics.Path =
+    androidx.compose.ui.graphics.Path().apply {
+        val n = points.size
+        for (i in 0 until n) {
+            val prev = points[(i + n - 1) % n]
+            val cur = points[i]
+            val next = points[(i + 1) % n]
+            val pdx = prev.first - cur.first
+            val pdy = prev.second - cur.second
+            val ndx = next.first - cur.first
+            val ndy = next.second - cur.second
+            val pl = kotlin.math.hypot(pdx, pdy)
+            val nl = kotlin.math.hypot(ndx, ndy)
+            val r = minOf(radius, pl * 0.45f, nl * 0.45f)
+            val sx = cur.first + pdx / pl * r
+            val sy = cur.second + pdy / pl * r
+            val ex = cur.first + ndx / nl * r
+            val ey = cur.second + ndy / nl * r
+            if (i == 0) moveTo(sx, sy) else lineTo(sx, sy)
+            quadraticTo(cur.first, cur.second, ex, ey)
+        }
+        close()
+    }
+
+// Bespoke chunky glyphs on a 256x256 grid, centred at 128.
 private val glyphPaths: Map<CartoonGlyph, androidx.compose.ui.graphics.Path> = mapOf(
-    CartoonGlyph.Play to androidx.compose.ui.graphics.Path().apply {
-        moveTo(-0.5f, -0.72f); lineTo(0.78f, 0f); lineTo(-0.5f, 0.72f); close()
-    },
+    CartoonGlyph.Play to roundedPolygon(
+        listOf(78f to 42f, 212f to 128f, 78f to 214f), 28f,
+    ),
+    CartoonGlyph.Next to roundedPolygon(
+        listOf(
+            28f to 104f, 136f to 104f, 136f to 48f, 226f to 128f,
+            136f to 208f, 136f to 152f, 28f to 152f,
+        ), 14f,
+    ),
+    CartoonGlyph.Back to roundedPolygon(
+        listOf(
+            228f to 104f, 120f to 104f, 120f to 48f, 30f to 128f,
+            120f to 208f, 120f to 152f, 228f to 152f,
+        ), 14f,
+    ),
+    CartoonGlyph.Cancel to roundedPolygon(
+        listOf(
+            78.2f to 226.7f, 128f to 176.9f, 177.8f to 226.7f, 226.7f to 177.8f,
+            176.9f to 128f, 226.7f to 78.2f, 177.8f to 29.3f, 128f to 79.1f,
+            78.2f to 29.3f, 29.3f to 78.2f, 79.1f to 128f, 29.3f to 177.8f,
+        ), 11f,
+    ),
     CartoonGlyph.Grid to androidx.compose.ui.graphics.Path().apply {
-        val s = 0.4f
-        val gap = 0.24f
-        for (r in -1..1) for (c in -1..1) {
-            val cx = c * (s + gap)
-            val cy = r * (s + gap)
+        for (row in 0..1) for (col in 0..1) {
+            val x = 26f + col * 114f
+            val y = 26f + row * 114f
             addRoundRect(
                 androidx.compose.ui.geometry.RoundRect(
-                    cx - s / 2, cy - s / 2, cx + s / 2, cy + s / 2, androidx.compose.ui.geometry.CornerRadius(0.1f),
+                    x, y, x + 90f, y + 90f, androidx.compose.ui.geometry.CornerRadius(26f),
                 ),
             )
         }
     },
-    CartoonGlyph.Next to androidx.compose.ui.graphics.Path().apply {
-        moveTo(-0.8f, -0.2f); lineTo(0.1f, -0.2f); lineTo(0.1f, -0.62f); lineTo(0.82f, 0f)
-        lineTo(0.1f, 0.62f); lineTo(0.1f, 0.2f); lineTo(-0.8f, 0.2f); close()
-    },
-    CartoonGlyph.Back to androidx.compose.ui.graphics.Path().apply {
-        moveTo(0.8f, -0.2f); lineTo(-0.1f, -0.2f); lineTo(-0.1f, -0.62f); lineTo(-0.82f, 0f)
-        lineTo(-0.1f, 0.62f); lineTo(-0.1f, 0.2f); lineTo(0.8f, 0.2f); close()
-    },
-    // circular arrow: a thick ring from -30 to 240 degrees with an arrowhead at the -30 degree end
-    CartoonGlyph.Replay to androidx.compose.ui.graphics.Path().apply {
-        val rad = Math.PI / 180.0
-        fun pt(angle: Double, r: Double) = Offset((kotlin.math.cos(angle * rad) * r).toFloat(), (kotlin.math.sin(angle * rad) * r).toFloat())
-        var first = true
-        var a = -30.0
-        while (a <= 240.0) {
-            val p = pt(a, 0.82)
-            if (first) { moveTo(p.x, p.y); first = false } else lineTo(p.x, p.y)
-            a += 10.0
-        }
-        a = 240.0
-        while (a >= -30.0) {
-            val p = pt(a, 0.5)
-            lineTo(p.x, p.y)
-            a -= 10.0
-        }
-        close()
-        val mid = pt(-30.0, 0.66)
-        val u = pt(-30.0, 1.0)
-        val tangent = Offset(-u.y * -1f, u.x * -1f) // direction of decreasing angle
-        val inner = Offset(mid.x - u.x * 0.4f, mid.y - u.y * 0.4f)
-        val outer = Offset(mid.x + u.x * 0.4f, mid.y + u.y * 0.4f)
-        moveTo(inner.x, inner.y)
-        lineTo(mid.x + tangent.x * 0.62f, mid.y + tangent.y * 0.62f)
-        lineTo(outer.x, outer.y)
-        close()
-    },
-    // chunky X: a plus sign with equal bars, rotated 45 degrees into diagonal arms
-    CartoonGlyph.Cancel to run {
-        val w = 0.24f
-        val l = 0.78f
-        val s = 1f / kotlin.math.sqrt(2f)
-        val points = listOf(
-            w to l, w to w, l to w, l to -w, w to -w, w to -l,
-            -w to -l, -w to -w, -l to -w, -l to w, -w to w, -w to l,
-        ).map { (x, y) -> (x - y) * s to (x + y) * s }
-        androidx.compose.ui.graphics.Path().apply {
-            points.forEachIndexed { i, (x, y) -> if (i == 0) moveTo(x, y) else lineTo(x, y) }
-            close()
-        }
-    },
 )
 
-// The '?' hook: a thick round-capped curve ending in a stem, with the dot drawn below it.
+// Thick round-capped question mark in unit coordinates, with a fat dot below.
 private val helpHook = androidx.compose.ui.graphics.Path().apply {
-    moveTo(-0.48f, -0.4f)
-    cubicTo(-0.55f, -1f, 0.52f, -1.05f, 0.5f, -0.42f)
-    cubicTo(0.48f, -0.05f, 0f, -0.08f, 0f, 0.22f)
+    moveTo(-0.44f, -0.42f)
+    cubicTo(-0.5f, -1.03f, 0.5f, -1.03f, 0.48f, -0.38f)
+    cubicTo(0.46f, -0.02f, 0f, -0.06f, 0f, 0.26f)
 }
 
+// Arrowhead for the circular replay arc, in unit coordinates.
+private val replayHead = roundedPolygon(
+    listOf(0.322f to -0.728f, -0.230f to -0.860f, -0.091f to -0.338f), 0.07f,
+)
+
 /**
- * A glyph in the cartoon style used on every button: white silhouette with the same hard
- * [GemColors.FrameOutline] offset shadow as the button labels.
+ * A glyph in the cartoon style used on every button: a glossy white face, dark outline,
+ * extruded navy depth and hard offset shadow.
  */
 @Composable
 fun CartoonIcon(glyph: CartoonGlyph, size: Dp, modifier: Modifier = Modifier) {
     Canvas(modifier.size(size)) {
-        val r = this.size.minDimension / 2f * 0.82f
+        val r = this.size.minDimension / 2f * 0.86f
         val cx = this.size.width / 2f
         val cy = this.size.height / 2f
+        val unit = this.size.minDimension / 18f
+        val faceBrush = androidx.compose.ui.graphics.Brush.verticalGradient(
+            colors = listOf(Color.White, GemColors.OffWhiteBottom),
+            startY = -1f, endY = 1f,
+        )
 
-        fun silhouette(dx: Float, dy: Float, color: Color) {
-            withTransform({
-                translate(cx + dx, cy + dy)
-                scale(r, r, pivot = Offset.Zero)
-            }) {
-                if (glyph == CartoonGlyph.Help) {
-                    drawPath(
-                        helpHook, color,
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(
-                            width = 0.22f, cap = androidx.compose.ui.graphics.StrokeCap.Round,
-                            join = androidx.compose.ui.graphics.StrokeJoin.Round,
-                        ),
+        fun layer(color: Color = Color.Unspecified, brush: androidx.compose.ui.graphics.Brush? = null,
+            dx: Float = 0f, dy: Float = 0f, scaleMul: Float = 1f) {
+            if (glyph == CartoonGlyph.Help || glyph == CartoonGlyph.Replay) {
+                withTransform({
+                    translate(cx + dx, cy + dy)
+                    scale(r * scaleMul, r * scaleMul, pivot = Offset.Zero)
+                }) {
+                    val style = Stroke(
+                        width = if (glyph == CartoonGlyph.Help) 0.32f else 0.30f,
+                        cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                        join = androidx.compose.ui.graphics.StrokeJoin.Round,
                     )
-                    drawCircle(color, radius = 0.15f, center = Offset(0f, 0.78f))
-                } else {
+                    fun strokeOrFill(path: androidx.compose.ui.graphics.Path, style: androidx.compose.ui.graphics.drawscope.DrawStyle? = null) {
+                        val drawStyle = style ?: androidx.compose.ui.graphics.drawscope.Fill
+                        if (brush != null) drawPath(path, brush, style = drawStyle)
+                        else drawPath(path, color, style = drawStyle)
+                    }
+                    if (glyph == CartoonGlyph.Help) {
+                        strokeOrFill(helpHook, style)
+                        if (brush != null) drawCircle(brush, radius = 0.19f, center = Offset(0f, 0.80f))
+                        else drawCircle(color, radius = 0.19f, center = Offset(0f, 0.80f))
+                    } else {
+                        if (brush != null) {
+                            drawArc(brush, -45f, 300f, false, Offset(-0.62f, -0.62f), androidx.compose.ui.geometry.Size(1.24f, 1.24f), style = style)
+                        } else {
+                            drawArc(color, -45f, 300f, false, Offset(-0.62f, -0.62f), androidx.compose.ui.geometry.Size(1.24f, 1.24f), style = style)
+                        }
+                        strokeOrFill(replayHead)
+                    }
+                }
+            } else {
+                withTransform({
+                    translate(cx + dx, cy + dy)
+                    val k = r * scaleMul / 128f
+                    scale(k, k, pivot = Offset.Zero)
+                    translate(-128f, -128f)
+                }) {
                     val path = glyphPaths.getValue(glyph)
-                    drawPath(path, color, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.12f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
-                    drawPath(path, color)
+                    if (brush != null) drawPath(path, brush) else drawPath(path, color)
                 }
             }
         }
-        // Same hard (2px, 3px) outline shadow as the label text.
-        silhouette(2f, 3f, GemColors.FrameOutline)
-        silhouette(0f, 0f, Color.White)
+
+        // Hard drop shadow, then extruded depth below the face.
+        layer(GemColors.FrameOutline, dx = unit * 0.55f, dy = unit * 0.80f, scaleMul = 1.11f)
+        val depth = r * 0.18f
+        val steps = maxOf(2, kotlin.math.ceil(depth / (unit * 0.45f)).toInt())
+        for (i in steps downTo 1) {
+            layer(GemColors.FrameShadow, dy = depth * i / steps, scaleMul = 1.11f)
+        }
+        // Dark outline around the face, then the glossy ivory face.
+        layer(GemColors.FrameOutline, scaleMul = 1.12f)
+        layer(brush = faceBrush)
     }
 }
 

@@ -174,9 +174,9 @@ Big, soft corners: 20dp plates, 28dp for the main call to action, 32dp dialog fr
 
 ## Components
 
-- **Play button:** full-width gold plate, 76dp tall, white ExtraBold 24sp label with a dark offset text shadow and a leading glyph. The only primary call to action.
-- **GemButton:** mint (primary) or blue (secondary) cartoon plate, 56dp tall minimum, leading glyph. Prominent full-width menu actions use a 20sp label; paired and dialog actions use 15sp.
-- **Button glyphs:** every PlayButton and GemButton carries a leading glyph from `CartoonGlyph` (26dp on the gold CTA, 18dp on GemButtons) — Play, Next, Back, Grid, Replay, Cancel, Help. All render through `CartoonIcon` as a white silhouette with the same hard navy `FrameOutline` offset shadow as the label text.
+- **Play button:** gold plate, 76dp tall, white ExtraBold 24sp label with a dark offset text shadow and a large 56dp leading glyph. Fills its container; on the welcome screen the action stack is capped at 256dp so the buttons sit centred under the wider title card. The only primary call to action.
+- **GemButton:** mint (primary) or blue (secondary) cartoon plate, 56dp tall minimum, leading 3D glyph (40dp for prominent menu actions, 24dp for paired and dialog actions). Prominent menu actions use a 20sp label; paired and dialog actions use 15sp.
+- **Button glyphs:** every button carries a leading glyph from `CartoonGlyph` — Play, Next, Back, Grid, Replay, Cancel, Help — inside the plate (56dp on the gold CTA, 40dp on GemButtons). Glyph shapes are bespoke chunky rounded geometric shapes and render through `CartoonIcon` as a 3D glyph: white-to-ivory face, navy `FrameOutline` outline, `FrameShadow` extruded depth and hard offset shadow.
 - **Dialog card:** gold cartoon frame, 10dp padding, navy gradient well with a faint top sheen. Springs in with a slight overshoot (instant when motion is reduced).
 - **Zone banner (level map):** every 10 levels a named cartoon plate (e.g. Ruby Meadow) with the zone's gem on the left and the level range on the right. Zone plates cycle violet `#8B6CF0`, teal `#2DD4BF`, pink `#F2689A` (gradients down to `#5B3FC4`, `#0F8F82`, `#B92B5E`); the backdrop tint follows the zone.
 - **Setting toggle:** 48dp circle; teal ring and bright glyph when on, dim glyph with a slash when off. Always labelled underneath.
@@ -195,5 +195,5 @@ Big, soft corners: 20dp plates, 28dp for the main call to action, 32dp dialog fr
 - Don't introduce a third font family or a bright light-mode surface; the game pairs Grandstander ExtraBold with Baloo 2 and has one calm dark look.
 - Don't stack more than one gold frame on a screen.
 - Don't rely on colour or icon alone to carry a meaning.
-- Don't hand-tune a button's width or label size at call sites; PlayButton always fills the card and GemButtons either span it or split a row evenly.
-- Don't ship an icon-less button or give a glyph its own outline/shadow variant; every button uses `CartoonIcon` with the shared label shadow.
+- Don't hand-tune a button's width or label size per call site; PlayButton fills its container, welcome actions share a 256dp cap, and paired GemButtons split a row evenly.
+- Don't ship a button without a glyph or give a glyph its own outline/shadow variant; every button uses `CartoonIcon` with the shared label shadow.
