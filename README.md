@@ -2,7 +2,7 @@
 
 A vibrant, family‑friendly puzzle game where you match colorful gems by tapping arcade‑style keys.
 
-![Gem Match – Main Menu](build/button-previews/device-menu.png)
+![Gem Match – Main Menu](assets/readme/device-menu.png)
 
 ## About
 
