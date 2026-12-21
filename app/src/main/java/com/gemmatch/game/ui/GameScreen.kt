@@ -230,7 +230,7 @@ private fun TopBar(level: Level, movesLeft: Int, reduceMotion: Boolean, onPause:
             )
             Text(
                 if (movesLeft == 1) "LAST MOVE!" else "MOVES",
-                style = MaterialTheme.typography.labelSmall, color = if (low) GemColors.Danger else GemColors.TextDim,
+                style = MaterialTheme.typography.labelSmall, color = if (low) GemColors.Danger else Color.White,
             )
         }
         Spacer(Modifier.height(8.dp))
